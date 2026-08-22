@@ -5,6 +5,10 @@ import { useAuth } from '../hooks/useAuth';
 import { useProjectStore } from '../store/projectStore';
 import { canAdminister } from '../utils/rbac';
 import { WorkspaceRole } from '../types';
+import { Card, CardHeader, CardTitle, CardContent } from '../components/Card';
+import { Button } from '../components/Button';
+import { Input } from '../components/Input';
+import { AlertCircle } from 'lucide-react';
 
 export const WorkspaceSettings: React.FC = () => {
   const { user } = useAuth();
@@ -34,93 +38,145 @@ export const WorkspaceSettings: React.FC = () => {
   };
 
   if (!workspaceId) {
-    return <div className="p-6">No workspace selected.</div>;
+    return (
+      <div className="flex flex-col items-center justify-center min-h-[50vh] space-y-4 border border-dashed border-border rounded-lg p-12 text-center bg-card/10 select-none">
+        <div className="space-y-1">
+          <h2 className="text-sm font-semibold tracking-tight text-foreground">
+            No Workspace Selected
+          </h2>
+          <p className="text-xs text-muted-foreground max-w-xs">
+            Please use the workspace switcher to select a workspace.
+          </p>
+        </div>
+      </div>
+    );
   }
 
   if (isLoading) {
-    return <div className="p-6">Loading members...</div>;
+    return (
+      <div className="space-y-6 text-left animate-pulse p-6 max-w-4xl mx-auto">
+        <div className="h-8 bg-secondary rounded w-1/4 mb-6" />
+        <div className="h-64 bg-secondary rounded w-full" />
+      </div>
+    );
   }
 
   if (isError) {
-    return <div className="p-6 text-red-500">Failed to load workspace members.</div>;
+    return (
+      <div className="flex flex-col items-center justify-center min-h-[50vh] space-y-4 border border-destructive/20 rounded-lg p-12 text-center bg-destructive/5 m-6">
+        <div className="p-3 bg-destructive/10 border border-destructive/20 rounded-full text-destructive">
+          <AlertCircle className="h-6 w-6" />
+        </div>
+        <div className="space-y-1">
+          <h2 className="text-sm font-semibold tracking-tight text-destructive">
+            Failed to Load Members
+          </h2>
+          <p className="text-xs text-muted-foreground max-w-xs">
+            An error occurred while fetching workspace members.
+          </p>
+        </div>
+      </div>
+    );
   }
 
   return (
-    <div className="p-6 max-w-4xl mx-auto">
-      <h1 className="text-2xl font-bold mb-6">Workspace Settings</h1>
+    <div className="space-y-6 text-left p-6 max-w-4xl mx-auto">
+      {/* Page Header */}
+      <div className="border-b border-border pb-4">
+        <h1 className="text-xl font-bold tracking-tight text-foreground font-sans">
+          Workspace Settings
+        </h1>
+        <p className="text-xs text-muted-foreground">
+          Manage workspace members and their roles.
+        </p>
+      </div>
 
-      <div className="bg-white rounded-lg shadow p-6 mb-8">
-        <h2 className="text-lg font-semibold mb-4">Members</h2>
+      <Card className="bg-card/45">
+        <CardHeader className="pb-3 border-b border-border/10">
+          <CardTitle className="text-sm font-semibold tracking-tight text-foreground">Members</CardTitle>
+        </CardHeader>
+        <CardContent className="p-5">
+          {isAdmin && (
+            <form onSubmit={handleAddMember} className="flex gap-4 mb-6">
+              <Input
+                type="email"
+                value={newEmail}
+                onChange={(e) => setNewEmail(e.target.value)}
+                placeholder="user@example.com"
+                className="flex-1 text-xs h-9"
+                required
+              />
+              <Button
+                type="submit"
+                disabled={isAdding}
+                variant="primary"
+                className="text-xs h-9 px-4 shrink-0"
+              >
+                {isAdding ? "Adding..." : "Add Member"}
+              </Button>
+            </form>
+          )}
 
-        {isAdmin && (
-          <form onSubmit={handleAddMember} className="flex gap-4 mb-6">
-            <input
-              type="email"
-              value={newEmail}
-              onChange={(e) => setNewEmail(e.target.value)}
-              placeholder="user@example.com"
-              className="flex-1 px-4 py-2 border rounded-md"
-              required
-            />
-            <button
-              type="submit"
-              disabled={isAdding}
-              className="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 disabled:opacity-50"
-            >
-              Add Member
-            </button>
-          </form>
-        )}
-
-        <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse">
-            <thead>
-              <tr className="border-b">
-                <th className="py-3 px-4">Email</th>
-                <th className="py-3 px-4">Role</th>
-                <th className="py-3 px-4">Joined</th>
-                {isAdmin && <th className="py-3 px-4">Actions</th>}
-              </tr>
-            </thead>
-            <tbody>
+          <div className="overflow-x-auto border border-border/50 rounded-md">
+            <table className="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr className="border-b border-border/50 bg-muted/30 text-muted-foreground font-medium">
+                  <th className="py-2.5 px-4">Email</th>
+                  <th className="py-2.5 px-4">Role</th>
+                  <th className="py-2.5 px-4">Joined</th>
+                  {isAdmin && <th className="py-2.5 px-4 text-right">Actions</th>}
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border/30">
               {members.map((member) => (
-                <tr key={member.user_id} className="border-b last:border-0 hover:bg-gray-50">
-                  <td className="py-3 px-4">{member.email}</td>
-                  <td className="py-3 px-4">
+                <tr key={member.user_id} className="hover:bg-muted/10 transition-colors">
+                  <td className="py-2.5 px-4 font-medium text-foreground">{member.email}</td>
+                  <td className="py-2.5 px-4">
                     {isAdmin ? (
                       <select
                         value={member.role}
                         onChange={(e) =>
                           updateRole({ userId: member.user_id, role: e.target.value as WorkspaceRole })
                         }
-                        className="px-2 py-1 border rounded"
+                        className="px-2 py-1 border border-border rounded bg-background text-foreground text-xs"
                       >
                         <option value="admin">Admin</option>
                         <option value="member">Member</option>
                         <option value="viewer">Viewer</option>
                       </select>
                     ) : (
-                      <span className="capitalize">{member.role}</span>
+                      <span className="capitalize text-muted-foreground">{member.role}</span>
                     )}
                   </td>
-                  <td className="py-3 px-4">{new Date(member.joined_at).toLocaleDateString()}</td>
+                  <td className="py-2.5 px-4 text-muted-foreground font-mono">{new Date(member.created_at).toLocaleDateString()}</td>
                   {isAdmin && (
-                    <td className="py-3 px-4">
-                      <button
-                        onClick={() => removeMember({ userId: member.user_id })}
-                        className="text-red-600 hover:text-red-800"
-                        title="Remove Member"
-                      >
-                        Remove
-                      </button>
+                    <td className="py-2.5 px-4 text-right">
+                      {member.user_id !== user?.id && (
+                        <Button
+                          variant="destructive"
+                          size="sm"
+                          className="h-7 text-[10px]"
+                          onClick={() => removeMember({ userId: member.user_id })}
+                        >
+                          Remove
+                        </Button>
+                      )}
                     </td>
                   )}
                 </tr>
               ))}
+              {members.length === 0 && (
+                <tr>
+                  <td colSpan={isAdmin ? 4 : 3} className="py-6 px-4 text-center text-muted-foreground italic">
+                    No members found.
+                  </td>
+                </tr>
+              )}
             </tbody>
           </table>
-        </div>
-      </div>
+          </div>
+        </CardContent>
+      </Card>
     </div>
   );
 };

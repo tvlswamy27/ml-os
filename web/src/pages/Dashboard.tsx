@@ -2,9 +2,10 @@ import * as React from "react";
 import { useNavigate } from "react-router-dom";
 import { Terminal, BarChart2 } from "lucide-react";
 import { useProjectStore } from "../store/projectStore";
-import { useProjectDetails } from "../hooks/useProjects";
+import { useProjectDetails, useProjectExperiments } from "../hooks/useProjects";
 import { MetricCard } from "../components/MetricCard";
 import { InsightCard } from "../components/InsightCard";
+import { Badge } from "../components/Badge";
 import { Button } from "../components/Button";
 import { Card, CardHeader, CardTitle, CardContent } from "../components/Card";
 import { useAuth } from "../hooks/useAuth";
@@ -15,7 +16,8 @@ export const Dashboard: React.FC = () => {
   const navigate = useNavigate();
   const { user } = useAuth();
   const { selectedProjectId, activeWorkspace, learnMode } = useProjectStore();
-  const { details, isLoading, isError, error } = useProjectDetails(selectedProjectId);
+  const { details, isLoading: detailsLoading, isError: detailsError, error: detailsErrorObj } = useProjectDetails(selectedProjectId);
+  const { experiments, isLoading: expLoading, isError: expError } = useProjectExperiments(selectedProjectId);
   const { members } = useWorkspaceMembers(activeWorkspace?.id);
   
   const currentUserMember = members.find(m => m.user_id === user?.id);
@@ -39,7 +41,7 @@ export const Dashboard: React.FC = () => {
     );
   }
 
-  if (isLoading) {
+  if (detailsLoading) {
     return (
       <div className="space-y-6 text-left animate-pulse">
         <div className="h-10 bg-secondary rounded w-1/3" />
@@ -56,19 +58,35 @@ export const Dashboard: React.FC = () => {
     );
   }
 
-  if (isError || !details) {
+  if (detailsError || !details) {
     return (
       <div className="border border-destructive/20 bg-destructive/5 p-4 rounded text-xs text-left leading-relaxed text-destructive select-none">
         <span className="font-bold font-mono text-[10px] uppercase block mb-1">
           ❌ Server Connection Lost
         </span>
-        {error?.message || "Failed to retrieve project details from the FastAPI server."}
+        {detailsErrorObj?.message || "Failed to retrieve project details from the FastAPI server."}
       </div>
     );
   }
 
-  const f1Metric = details.metrics?.f1_score !== undefined ? details.metrics.f1_score.toFixed(4) : "Unavailable";
-  const accuracyMetric = details.metrics?.accuracy !== undefined ? details.metrics.accuracy.toFixed(4) : "Unavailable";
+  // Find latest successful experiment metric if not available from details directly
+  let f1Metric = details.metrics?.f1_score !== undefined ? details.metrics.f1_score.toFixed(4) : "Unavailable";
+  let accuracyMetric = details.metrics?.accuracy !== undefined ? details.metrics.accuracy.toFixed(4) : "Unavailable";
+  
+  // Also scan experiments to populate metrics if they exist
+  const sortedExps = experiments ? [...experiments].sort((a, b) => {
+    return (new Date(b.timestamp || 0).getTime()) - (new Date(a.timestamp || 0).getTime());
+  }) : [];
+  const latestExp = sortedExps[0];
+  
+  if (latestExp) {
+      if (f1Metric === "Unavailable" && latestExp.metrics?.f1_score) {
+          f1Metric = latestExp.metrics.f1_score.toFixed(4);
+      }
+      if (accuracyMetric === "Unavailable" && latestExp.metrics?.accuracy) {
+          accuracyMetric = latestExp.metrics.accuracy.toFixed(4);
+      }
+  }
   const targetCol = details.dataset?.target || "Not Configured";
   const problemType = details.dataset?.problem_type || "Not Configured";
   const totalFeatures = details.dataset?.columns ? `${details.dataset.columns} columns` : "Not Configured";
@@ -151,14 +169,62 @@ export const Dashboard: React.FC = () => {
         <div className="md:col-span-2 space-y-6">
           {/* Recent Runs Table */}
           <Card>
-            <CardHeader className="pb-3 border-b border-border/10">
+            <CardHeader className="pb-3 border-b border-border/10 flex flex-row items-center justify-between">
               <CardTitle className="text-sm font-semibold tracking-tight text-foreground">Recent Experiments</CardTitle>
+              {experiments && experiments.length > 0 && (
+                <Button variant="outline" size="sm" className="h-7 text-[10px]" onClick={() => navigate("/workspace/experiments")}>
+                  View All
+                </Button>
+              )}
             </CardHeader>
-            <CardContent className="p-6 text-center text-xs text-muted-foreground select-none">
-              <p>Experiment history is not available yet.</p>
-              <p className="text-[10px] text-muted-foreground/60 font-mono mt-1">
-                Note: Missing "/api/experiments" endpoint on the backend.
-              </p>
+            <CardContent className="p-0">
+              {expLoading ? (
+                <div className="p-6 text-center text-xs text-muted-foreground">Loading experiments...</div>
+              ) : expError ? (
+                <div className="p-6 text-center text-xs text-destructive">Failed to load experiments.</div>
+              ) : !experiments || experiments.length === 0 ? (
+                <div className="p-6 text-center text-xs text-muted-foreground select-none">
+                  <p>No experiments have been recorded yet.</p>
+                  <p className="text-[10px] text-muted-foreground/60 mt-1">
+                    Run the ML pipeline to generate historical experiment logs.
+                  </p>
+                </div>
+              ) : (
+                <div className="divide-y divide-border/50">
+                  {sortedExps.slice(0, 3).map((exp) => (
+                    <div key={exp.experiment_id} className="p-4 flex items-center justify-between text-xs hover:bg-muted/50 transition-colors">
+                      <div className="flex items-center space-x-3">
+                        <div className="p-1.5 bg-primary/10 rounded">
+                          <Terminal className="h-3 w-3 text-primary" />
+                        </div>
+                        <div>
+                          <p className="font-medium text-foreground">{exp.experiment_id.split("-")[0]}</p>
+                          <p className="text-[10px] text-muted-foreground">
+                            {new Date(exp.timestamp).toLocaleString()}
+                          </p>
+                        </div>
+                      </div>
+                      <div className="flex items-center space-x-3">
+                        {exp.selected_model ? (
+                          <div className="text-right">
+                            <p className="font-medium text-foreground">{exp.selected_model}</p>
+                            {exp.metrics && exp.metrics.accuracy && (
+                              <p className="text-[10px] text-muted-foreground">
+                                Score: {exp.metrics.accuracy.toFixed(4)}
+                              </p>
+                            )}
+                          </div>
+                        ) : (
+                          <span className="text-muted-foreground italic">No model</span>
+                        )}
+                        <Badge variant={exp.status === "completed" ? "success" : exp.status === "failed" ? "destructive" : "secondary"}>
+                          {exp.status}
+                        </Badge>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
             </CardContent>
           </Card>
         </div>
