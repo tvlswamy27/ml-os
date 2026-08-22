@@ -5,6 +5,15 @@ export interface Workspace {
   created_at: string;
 }
 
+export type WorkspaceRole = 'admin' | 'member' | 'viewer';
+
+export interface WorkspaceMember {
+  user_id: number;
+  email: string;
+  role: WorkspaceRole;
+  joined_at: string;
+}
+
 export interface Project {
   id: number;
   workspace_id: number;

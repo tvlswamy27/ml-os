@@ -1,6 +1,7 @@
 from datetime import datetime
 from pydantic import BaseModel, EmailStr
 from typing import Any, Dict, List, Optional
+from enum import Enum
 
 class UserCreate(BaseModel):
     email: EmailStr
@@ -29,6 +30,26 @@ class WorkspaceResponse(BaseModel):
 
     class Config:
         from_attributes = True
+
+class WorkspaceRole(str, Enum):
+    admin = "admin"
+    member = "member"
+    viewer = "viewer"
+
+class WorkspaceMemberResponse(BaseModel):
+    user_id: int
+    email: str
+    role: WorkspaceRole
+    joined_at: datetime
+
+    class Config:
+        from_attributes = True
+
+class WorkspaceMemberAdd(BaseModel):
+    email: EmailStr
+
+class WorkspaceMemberUpdate(BaseModel):
+    role: WorkspaceRole
 
 class ProjectCreate(BaseModel):
     project_name: str

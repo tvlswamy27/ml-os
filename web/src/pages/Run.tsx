@@ -10,11 +10,20 @@ import { Button } from "../components/Button";
 import { Card, CardHeader, CardTitle, CardContent } from "../components/Card";
 import { ArtifactCard } from "../components/ArtifactCard";
 import { ApiRequestError } from "../services/apiClient";
+import { useAuth } from "../hooks/useAuth";
+import { useWorkspaceMembers } from "../hooks/useWorkspaceMembers";
+import { canOperate } from "../utils/rbac";
 
 export const Run: React.FC = () => {
+  const { user } = useAuth();
+  const { activeWorkspace, selectedProjectId } = useProjectStore();
   const { toast } = useToast();
+  const { members } = useWorkspaceMembers(activeWorkspace?.id);
+  
+  const currentUserMember = members.find((m) => m.user_id === user?.id);
+  const userCanOperate = canOperate(currentUserMember?.role);
+
   const queryClient = useQueryClient();
-  const { selectedProjectId } = useProjectStore();
   const { details } = useProjectDetails(selectedProjectId);
 
   const [runId, setRunId] = React.useState<string | null>(null);
@@ -183,22 +192,24 @@ export const Run: React.FC = () => {
           </p>
         </div>
         <div>
-          {isRunning ? (
-            <Button
-              variant="destructive"
-              size="sm"
-              onClick={handleCancelRun}
-              className="text-xs"
-              disabled={runStatus === "cancel_requested"}
-            >
-              <Square className="h-4 w-4 mr-1.5" />
-              {runStatus === "cancel_requested" ? "Cancelling..." : "Cancel Run"}
-            </Button>
-          ) : (
-            <Button variant="primary" size="sm" onClick={handleStartRun} className="text-xs">
-              <Play className="h-4 w-4 mr-1.5" />
-              Run ML Pipeline
-            </Button>
+          {userCanOperate && (
+            isRunning ? (
+              <Button
+                variant="destructive"
+                size="sm"
+                onClick={handleCancelRun}
+                className="text-xs"
+                disabled={runStatus === "cancel_requested"}
+              >
+                <Square className="h-4 w-4 mr-1.5" />
+                {runStatus === "cancel_requested" ? "Cancelling..." : "Cancel Run"}
+              </Button>
+            ) : (
+              <Button variant="primary" size="sm" onClick={handleStartRun} className="text-xs">
+                <Play className="h-4 w-4 mr-1.5" />
+                Run ML Pipeline
+              </Button>
+            )
           )}
         </div>
       </div>

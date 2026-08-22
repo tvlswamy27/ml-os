@@ -1,5 +1,5 @@
 import { apiClient } from './apiClient';
-import type { Workspace, Project, ProjectDetails, AnalysisReport, Experiment, Artifact } from '../types';
+import type { Workspace, Project, ProjectDetails, AnalysisReport, Experiment, Artifact, WorkspaceMember, WorkspaceRole } from '../types';
 
 export const projectService = {
   listWorkspaces: async (): Promise<Workspace[]> => {
@@ -46,5 +46,21 @@ export const projectService = {
 
   downloadArtifact: async (projectId: number, path: string, name: string): Promise<void> => {
     return apiClient.download(`/api/projects/${projectId}/artifacts/download?path=${encodeURIComponent(path)}`, name);
+  },
+
+  getWorkspaceMembers: async (workspaceId: number): Promise<WorkspaceMember[]> => {
+    return apiClient.get<WorkspaceMember[]>(`/api/workspaces/${workspaceId}/members`);
+  },
+
+  addWorkspaceMember: async (workspaceId: number, email: string): Promise<WorkspaceMember> => {
+    return apiClient.post<WorkspaceMember>(`/api/workspaces/${workspaceId}/members`, { email });
+  },
+
+  updateWorkspaceMemberRole: async (workspaceId: number, userId: number, role: WorkspaceRole): Promise<WorkspaceMember> => {
+    return apiClient.patch<WorkspaceMember>(`/api/workspaces/${workspaceId}/members/${userId}`, { role });
+  },
+
+  removeWorkspaceMember: async (workspaceId: number, userId: number): Promise<void> => {
+    return apiClient.delete(`/api/workspaces/${workspaceId}/members/${userId}`);
   },
 };

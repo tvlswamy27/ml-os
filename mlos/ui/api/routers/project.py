@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException, status, Request
+from fastapi import APIRouter, Depends, HTTPException, status, Request, Response
 from fastapi.responses import StreamingResponse, FileResponse
 from sqlalchemy.orm import Session
 from datetime import datetime
@@ -31,8 +31,8 @@ active_runs: Dict[str, Dict[str, Any]] = {}
 active_runs_lock = threading.Lock()
 
 
-def verify_workspace_access(workspace_id: int, user_id: int, db: Session) -> models.Workspace:
-    """Authorize user membership inside the workspace."""
+def require_workspace_role(workspace_id: int, user_id: int, db: Session, allowed_roles: List[str]) -> models.Workspace:
+    """Authorize user membership and role inside the workspace."""
     member = db.query(models.WorkspaceMember).filter(
         models.WorkspaceMember.workspace_id == workspace_id,
         models.WorkspaceMember.user_id == user_id
@@ -43,6 +43,14 @@ def verify_workspace_access(workspace_id: int, user_id: int, db: Session) -> mod
             detail={
                 "code": "WORKSPACE_ACCESS_DENIED",
                 "message": "You are not a member of this workspace."
+            }
+        )
+    if member.role not in allowed_roles:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail={
+                "code": "WORKSPACE_ROLE_DENIED",
+                "message": "You do not have the required role to perform this action."
             }
         )
     workspace = db.query(models.Workspace).filter(models.Workspace.id == workspace_id).first()
@@ -57,8 +65,13 @@ def verify_workspace_access(workspace_id: int, user_id: int, db: Session) -> mod
     return workspace
 
 
-def verify_project_access(project_id: int, user_id: int, db: Session) -> models.Project:
-    """Verify project association and workspace permissions."""
+def verify_workspace_access(workspace_id: int, user_id: int, db: Session) -> models.Workspace:
+    """Authorize user membership inside the workspace (allows all roles)."""
+    return require_workspace_role(workspace_id, user_id, db, ["admin", "member", "viewer"])
+
+
+def require_project_role(project_id: int, user_id: int, db: Session, allowed_roles: List[str]) -> models.Project:
+    """Verify project association and workspace permissions based on role."""
     project = db.query(models.Project).filter(models.Project.id == project_id).first()
     if not project:
         raise HTTPException(
@@ -68,8 +81,13 @@ def verify_project_access(project_id: int, user_id: int, db: Session) -> models.
                 "message": "The specified project does not exist."
             }
         )
-    verify_workspace_access(project.workspace_id, user_id, db)
+    require_workspace_role(project.workspace_id, user_id, db, allowed_roles)
     return project
+
+
+def verify_project_access(project_id: int, user_id: int, db: Session) -> models.Project:
+    """Verify project association and workspace permissions (allows all roles)."""
+    return require_project_role(project_id, user_id, db, ["admin", "member", "viewer"])
 
 
 def background_run_pipeline(
@@ -224,7 +242,7 @@ def list_projects(workspace_id: int, current_user: models.User = Depends(get_cur
 
 @router.post("/projects", response_model=schemas.ProjectResponse, status_code=status.HTTP_201_CREATED)
 def create_project(workspace_id: int, project_in: schemas.ProjectCreate, current_user: models.User = Depends(get_current_user), db: Session = Depends(get_db)):
-    verify_workspace_access(workspace_id, current_user.id, db)
+    require_workspace_role(workspace_id, current_user.id, db, ["admin", "member"])
     project_service = ProjectService(db)
     
     # Secure project directory traversal check
@@ -319,7 +337,7 @@ def get_project_details(project_id: int, current_user: models.User = Depends(get
 
 @router.post("/projects/{project_id}/analyze")
 def analyze_project_dataset(project_id: int, data: Dict[str, Any], current_user: models.User = Depends(get_current_user), db: Session = Depends(get_db)):
-    project = verify_project_access(project_id, current_user.id, db)
+    project = require_project_role(project_id, current_user.id, db, ["admin", "member"])
     
     dataset_path = data.get("dataset_path")
     target_column = data.get("target_column")
@@ -421,7 +439,7 @@ def analyze_project_dataset(project_id: int, data: Dict[str, Any], current_user:
 
 @router.post("/projects/{project_id}/run")
 def run_project_pipeline(project_id: int, data: Dict[str, Any], current_user: models.User = Depends(get_current_user), db: Session = Depends(get_db)):
-    project = verify_project_access(project_id, current_user.id, db)
+    project = require_project_role(project_id, current_user.id, db, ["admin", "member"])
     
     dataset_path = data.get("dataset_path")
     target_column = data.get("target_column")
@@ -504,7 +522,7 @@ def get_project_run_status(project_id: int, run_id: str, current_user: models.Us
 
 @router.post("/projects/{project_id}/run/cancel/{run_id}")
 def cancel_project_run(project_id: int, run_id: str, current_user: models.User = Depends(get_current_user), db: Session = Depends(get_db)):
-    verify_project_access(project_id, current_user.id, db)
+    require_project_role(project_id, current_user.id, db, ["admin", "member"])
     
     with active_runs_lock:
         if run_id not in active_runs:
@@ -716,4 +734,111 @@ def download_project_artifact(project_id: int, path: str, current_user: models.U
         filename=requested_path.name,
         media_type=mime_type or "application/octet-stream"
     )
+
+# --- Workspace Membership Administration ---
+
+@router.get("/workspaces/{workspace_id}/members", response_model=List[schemas.WorkspaceMemberResponse])
+def get_workspace_members(workspace_id: int, current_user: models.User = Depends(get_current_user), db: Session = Depends(get_db)):
+    verify_workspace_access(workspace_id, current_user.id, db)
+    members = db.query(models.WorkspaceMember).filter(models.WorkspaceMember.workspace_id == workspace_id).all()
+    results = []
+    for m in members:
+        user = db.query(models.User).filter(models.User.id == m.user_id).first()
+        if user:
+            results.append({
+                "user_id": user.id,
+                "email": user.email,
+                "role": m.role,
+                "joined_at": m.created_at
+            })
+    return results
+
+@router.post("/workspaces/{workspace_id}/members", response_model=schemas.WorkspaceMemberResponse, status_code=status.HTTP_201_CREATED)
+def add_workspace_member(workspace_id: int, member_in: schemas.WorkspaceMemberAdd, current_user: models.User = Depends(get_current_user), db: Session = Depends(get_db)):
+    require_workspace_role(workspace_id, current_user.id, db, ["admin"])
+    
+    target_user = db.query(models.User).filter(models.User.email == member_in.email).first()
+    if not target_user:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="User not found."
+        )
+        
+    existing_member = db.query(models.WorkspaceMember).filter(
+        models.WorkspaceMember.workspace_id == workspace_id,
+        models.WorkspaceMember.user_id == target_user.id
+    ).first()
+    if existing_member:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="User is already a member of this workspace."
+        )
+        
+    new_member = models.WorkspaceMember(workspace_id=workspace_id, user_id=target_user.id, role="member")
+    db.add(new_member)
+    db.commit()
+    db.refresh(new_member)
+    
+    return {
+        "user_id": target_user.id,
+        "email": target_user.email,
+        "role": new_member.role,
+        "joined_at": new_member.created_at
+    }
+
+@router.patch("/workspaces/{workspace_id}/members/{user_id}", response_model=schemas.WorkspaceMemberResponse)
+def update_workspace_member_role(workspace_id: int, user_id: int, role_update: schemas.WorkspaceMemberUpdate, current_user: models.User = Depends(get_current_user), db: Session = Depends(get_db)):
+    require_workspace_role(workspace_id, current_user.id, db, ["admin"])
+    
+    target_member = db.query(models.WorkspaceMember).filter(
+        models.WorkspaceMember.workspace_id == workspace_id,
+        models.WorkspaceMember.user_id == user_id
+    ).first()
+    if not target_member:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Member not found in this workspace.")
+        
+    # Final admin protection
+    if target_member.role == "admin" and role_update.role != "admin":
+        admin_count = db.query(models.WorkspaceMember).filter(
+            models.WorkspaceMember.workspace_id == workspace_id,
+            models.WorkspaceMember.role == "admin"
+        ).count()
+        if admin_count <= 1:
+            raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Cannot demote the final administrator of the workspace.")
+            
+    target_member.role = role_update.role.value
+    db.commit()
+    db.refresh(target_member)
+    
+    target_user = db.query(models.User).filter(models.User.id == user_id).first()
+    return {
+        "user_id": target_user.id,
+        "email": target_user.email,
+        "role": target_member.role,
+        "joined_at": target_member.created_at
+    }
+
+@router.delete("/workspaces/{workspace_id}/members/{user_id}", status_code=status.HTTP_204_NO_CONTENT)
+def remove_workspace_member(workspace_id: int, user_id: int, current_user: models.User = Depends(get_current_user), db: Session = Depends(get_db)):
+    require_workspace_role(workspace_id, current_user.id, db, ["admin"])
+    
+    target_member = db.query(models.WorkspaceMember).filter(
+        models.WorkspaceMember.workspace_id == workspace_id,
+        models.WorkspaceMember.user_id == user_id
+    ).first()
+    if not target_member:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Member not found in this workspace.")
+        
+    # Final admin protection
+    if target_member.role == "admin":
+        admin_count = db.query(models.WorkspaceMember).filter(
+            models.WorkspaceMember.workspace_id == workspace_id,
+            models.WorkspaceMember.role == "admin"
+        ).count()
+        if admin_count <= 1:
+            raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Cannot remove the final administrator of the workspace.")
+            
+    db.delete(target_member)
+    db.commit()
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
 

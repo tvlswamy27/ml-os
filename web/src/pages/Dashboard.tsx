@@ -7,11 +7,19 @@ import { MetricCard } from "../components/MetricCard";
 import { InsightCard } from "../components/InsightCard";
 import { Button } from "../components/Button";
 import { Card, CardHeader, CardTitle, CardContent } from "../components/Card";
+import { useAuth } from "../hooks/useAuth";
+import { useWorkspaceMembers } from "../hooks/useWorkspaceMembers";
+import { canOperate } from "../utils/rbac";
 
 export const Dashboard: React.FC = () => {
   const navigate = useNavigate();
-  const { selectedProjectId, learnMode } = useProjectStore();
+  const { user } = useAuth();
+  const { selectedProjectId, activeWorkspace, learnMode } = useProjectStore();
   const { details, isLoading, isError, error } = useProjectDetails(selectedProjectId);
+  const { members } = useWorkspaceMembers(activeWorkspace?.id);
+  
+  const currentUserMember = members.find(m => m.user_id === user?.id);
+  const userCanOperate = canOperate(currentUserMember?.role);
 
   if (!selectedProjectId) {
     return (
@@ -78,24 +86,28 @@ export const Dashboard: React.FC = () => {
           </p>
         </div>
         <div className="flex items-center space-x-3">
-          <Button
-            variant="outline"
-            size="sm"
-            className="text-xs"
-            onClick={() => navigate("/workspace/analyze")}
-          >
-            <BarChart2 className="h-4 w-4 mr-1.5" />
-            Analyze Dataset
-          </Button>
-          <Button
-            variant="primary"
-            size="sm"
-            className="text-xs"
-            onClick={() => navigate("/workspace/run")}
-          >
-            <Terminal className="h-4 w-4 mr-1.5" />
-            Run ML Pipeline
-          </Button>
+          {userCanOperate && (
+            <>
+              <Button
+                variant="outline"
+                size="sm"
+                className="text-xs"
+                onClick={() => navigate("/workspace/analyze")}
+              >
+                <BarChart2 className="h-4 w-4 mr-1.5" />
+                Analyze Dataset
+              </Button>
+              <Button
+                variant="primary"
+                size="sm"
+                className="text-xs"
+                onClick={() => navigate("/workspace/run")}
+              >
+                <Terminal className="h-4 w-4 mr-1.5" />
+                Run ML Pipeline
+              </Button>
+            </>
+          )}
         </div>
       </div>
 

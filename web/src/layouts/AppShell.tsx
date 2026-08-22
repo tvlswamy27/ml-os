@@ -11,7 +11,8 @@ import {
   Sparkles, 
   User, 
   BookOpen,
-  FolderDot
+  FolderDot,
+  Settings
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useProjectStore } from "../store/projectStore";
@@ -20,6 +21,8 @@ import { Button } from "../components/Button";
 import { useAuth } from "../hooks/useAuth";
 import { useWorkspaces } from "../hooks/useWorkspaces";
 import { useProjects, useProject } from "../hooks/useProjects";
+import { useWorkspaceMembers } from "../hooks/useWorkspaceMembers";
+import { canOperate } from "../utils/rbac";
 
 interface AppShellProps {
   children: React.ReactNode;
@@ -38,6 +41,10 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
   const { workspaces } = useWorkspaces();
   const { projects } = useProjects(selectedWorkspaceId);
   const { project: activeProject } = useProject(selectedProjectId);
+  const { members } = useWorkspaceMembers(selectedWorkspaceId ?? undefined);
+  
+  const currentUserMember = members.find(m => m.user_id === user?.id);
+  const userCanOperate = canOperate(currentUserMember?.role);
 
   const [isSidebarOpen, setIsSidebarOpen] = React.useState(false);
   const [searchQuery, setSearchQuery] = React.useState("");
@@ -88,6 +95,7 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
     { id: "analyze", label: "Analyze Dataset", path: "/workspace/analyze", icon: <BarChart2 className="h-4 w-4" /> },
     { id: "run", label: "Run Pipeline", path: "/workspace/run", icon: <Terminal className="h-4 w-4" /> },
     { id: "experiments", label: "Experiments", path: "/workspace/experiments", icon: <Beaker className="h-4 w-4" /> },
+    { id: "settings", label: "Workspace Settings", path: "/workspace/settings", icon: <Settings className="h-4 w-4" /> },
   ];
 
   const handleNavClick = (path: string) => {
@@ -170,16 +178,18 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
                   <span className="text-[10px] font-mono text-muted-foreground uppercase tracking-wider">
                     Project Workspace
                   </span>
-                  <button
-                    onClick={() => {
-                      setNewProjectName("");
-                      setNewProjectPath("");
-                      setShowCreateProjectModal(true);
-                    }}
-                    className="text-[10px] text-primary hover:underline font-mono"
-                  >
-                    + New
-                  </button>
+                  {userCanOperate && (
+                    <button
+                      onClick={() => {
+                        setNewProjectName("");
+                        setNewProjectPath("");
+                        setShowCreateProjectModal(true);
+                      }}
+                      className="text-[10px] text-primary hover:underline font-mono"
+                    >
+                      + New
+                    </button>
+                  )}
                 </div>
                 {projects.length > 0 ? (
                   <select

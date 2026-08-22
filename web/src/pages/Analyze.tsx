@@ -10,9 +10,18 @@ import { Card, CardHeader, CardTitle, CardContent } from "../components/Card";
 import { useToast } from "../hooks";
 import { ApiRequestError } from "../services/apiClient";
 import type { Decision, Recommendation } from "../types";
+import { useAuth } from "../hooks/useAuth";
+import { useWorkspaceMembers } from "../hooks/useWorkspaceMembers";
+import { canOperate } from "../utils/rbac";
 
 export const Analyze: React.FC = () => {
-  const { selectedProjectId } = useProjectStore();
+  const { user } = useAuth();
+  const { selectedProjectId, activeWorkspace } = useProjectStore();
+  const { members } = useWorkspaceMembers(activeWorkspace?.id);
+  
+  const currentUserMember = members.find((m) => m.user_id === user?.id);
+  const userCanOperate = canOperate(currentUserMember?.role);
+
   const { toast } = useToast();
   const { details, isLoading: detailsLoading } = useProjectDetails(selectedProjectId);
   const { analyzeMutation, analysisReport } = useAnalyzeProject(selectedProjectId);
@@ -109,13 +118,16 @@ export const Analyze: React.FC = () => {
               className="text-xs h-9 bg-background"
             />
           </div>
-          <Button
-            onClick={handleAnalyze}
-            disabled={analyzeMutation.isPending || detailsLoading}
-            className="w-full md:w-auto text-xs h-9 px-6 shrink-0"
-          >
-            {analyzeMutation.isPending ? "Analyzing..." : "Analyze Dataset"}
-          </Button>
+          </div>
+          {userCanOperate && (
+            <Button
+              onClick={handleAnalyze}
+              disabled={analyzeMutation.isPending || detailsLoading}
+              className="w-full md:w-auto text-xs h-9 px-6 shrink-0"
+            >
+              {analyzeMutation.isPending ? "Analyzing..." : "Analyze Dataset"}
+            </Button>
+          )}
         </CardContent>
       </Card>
 

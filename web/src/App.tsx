@@ -19,6 +19,7 @@ import { Dashboard } from "./pages/Dashboard";
 import { Analyze } from "./pages/Analyze";
 import { Run } from "./pages/Run";
 import { Experiments } from "./pages/Experiments";
+import { WorkspaceSettings } from "./pages/WorkspaceSettings";
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
@@ -150,6 +151,16 @@ export const App: React.FC = () => {
               <AuthGuard>
                 <AppShell>
                   <Experiments />
+                </AppShell>
+              </AuthGuard>
+            }
+          />
+          <Route
+            path="/workspace/settings"
+            element={
+              <AuthGuard>
+                <AppShell>
+                  <WorkspaceSettings />
                 </AppShell>
               </AuthGuard>
             }
