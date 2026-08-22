@@ -16,8 +16,8 @@ import { canOperate } from "../utils/rbac";
 
 export const Analyze: React.FC = () => {
   const { user } = useAuth();
-  const { selectedProjectId, activeWorkspace } = useProjectStore();
-  const { members } = useWorkspaceMembers(activeWorkspace?.id);
+  const { selectedProjectId, selectedWorkspaceId } = useProjectStore();
+  const { members } = useWorkspaceMembers(selectedWorkspaceId ?? undefined);
   
   const currentUserMember = members.find((m) => m.user_id === user?.id);
   const userCanOperate = canOperate(currentUserMember?.role);
@@ -117,7 +117,6 @@ export const Analyze: React.FC = () => {
               placeholder="e.g. Survived (Optional)"
               className="text-xs h-9 bg-background"
             />
-          </div>
           </div>
           {userCanOperate && (
             <Button

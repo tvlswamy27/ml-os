@@ -15,10 +15,10 @@ import { canOperate } from "../utils/rbac";
 export const Dashboard: React.FC = () => {
   const navigate = useNavigate();
   const { user } = useAuth();
-  const { selectedProjectId, activeWorkspace, learnMode } = useProjectStore();
+  const { selectedProjectId, selectedWorkspaceId, learnMode } = useProjectStore();
   const { details, isLoading: detailsLoading, isError: detailsError, error: detailsErrorObj } = useProjectDetails(selectedProjectId);
   const { experiments, isLoading: expLoading, isError: expError } = useProjectExperiments(selectedProjectId);
-  const { members } = useWorkspaceMembers(activeWorkspace?.id);
+  const { members } = useWorkspaceMembers(selectedWorkspaceId ?? undefined);
   
   const currentUserMember = members.find(m => m.user_id === user?.id);
   const userCanOperate = canOperate(currentUserMember?.role);
@@ -80,10 +80,10 @@ export const Dashboard: React.FC = () => {
   const latestExp = sortedExps[0];
   
   if (latestExp) {
-      if (f1Metric === "Unavailable" && latestExp.metrics?.f1_score) {
+      if (f1Metric === "Unavailable" && typeof latestExp.metrics?.f1_score === "number") {
           f1Metric = latestExp.metrics.f1_score.toFixed(4);
       }
-      if (accuracyMetric === "Unavailable" && latestExp.metrics?.accuracy) {
+      if (accuracyMetric === "Unavailable" && typeof latestExp.metrics?.accuracy === "number") {
           accuracyMetric = latestExp.metrics.accuracy.toFixed(4);
       }
   }
@@ -200,7 +200,7 @@ export const Dashboard: React.FC = () => {
                         <div>
                           <p className="font-medium text-foreground">{exp.experiment_id.split("-")[0]}</p>
                           <p className="text-[10px] text-muted-foreground">
-                            {new Date(exp.timestamp).toLocaleString()}
+                            {new Date(exp.timestamp || 0).toLocaleString()}
                           </p>
                         </div>
                       </div>
@@ -210,7 +210,7 @@ export const Dashboard: React.FC = () => {
                             <p className="font-medium text-foreground">{exp.selected_model}</p>
                             {exp.metrics && exp.metrics.accuracy && (
                               <p className="text-[10px] text-muted-foreground">
-                                Score: {exp.metrics.accuracy.toFixed(4)}
+                                Score: {typeof exp.metrics.accuracy === "number" ? exp.metrics.accuracy.toFixed(4) : exp.metrics.accuracy}
                               </p>
                             )}
                           </div>

@@ -24,13 +24,20 @@ export const useProjectStore = create<UIState>((set) => ({
   activeRunId: localStorage.getItem('mlos_active_run_id'),
   learnMode: localStorage.getItem('mlos_learn_mode') === 'true',
   setSelectedWorkspaceId: (id) =>
-    set(() => {
+    set((state) => {
+      if (state.selectedWorkspaceId === id) return {};
       if (id === null) {
         localStorage.removeItem('mlos_selected_workspace_id');
       } else {
         localStorage.setItem('mlos_selected_workspace_id', String(id));
       }
-      return { selectedWorkspaceId: id };
+      localStorage.removeItem('mlos_selected_project_id');
+      localStorage.removeItem('mlos_active_run_id');
+      return { 
+        selectedWorkspaceId: id,
+        selectedProjectId: null,
+        activeRunId: null
+      };
     }),
   setSelectedProjectId: (id) =>
     set(() => {

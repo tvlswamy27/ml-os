@@ -8,7 +8,6 @@ import {
   CheckCircle2,
   XCircle,
   AlertCircle,
-  HelpCircle,
   LayoutGrid,
   ChevronRight,
   TrendingUp,
@@ -36,18 +35,18 @@ export const Experiments: React.FC = () => {
   const [activeTab, setActiveTab] = React.useState<string>("leaderboard");
   const [selectedExpId, setSelectedExpId] = React.useState<string | null>(null);
 
-  // Automatically select the latest experiment when list loads
-  React.useEffect(() => {
-    if (experiments && experiments.length > 0 && !selectedExpId) {
-      // Sort by timestamp descending to find latest
-      const sorted = [...experiments].sort((a, b) => {
-        const tA = a.timestamp ? new Date(a.timestamp).getTime() : 0;
-        const tB = b.timestamp ? new Date(b.timestamp).getTime() : 0;
-        return tB - tA;
-      });
-      setSelectedExpId(sorted[0].experiment_id);
-    }
-  }, [experiments, selectedExpId]);
+  // Derive the latest experiment ID safely without triggering effects
+  const defaultExpId = React.useMemo(() => {
+    if (!experiments || experiments.length === 0) return null;
+    const sorted = [...experiments].sort((a, b) => {
+      const tA = a.timestamp ? new Date(a.timestamp).getTime() : 0;
+      const tB = b.timestamp ? new Date(b.timestamp).getTime() : 0;
+      return tB - tA;
+    });
+    return sorted[0].experiment_id;
+  }, [experiments]);
+
+  const activeExpId = selectedExpId || defaultExpId;
 
   if (!selectedProjectId) {
     return (
@@ -127,7 +126,7 @@ export const Experiments: React.FC = () => {
   }
 
   // Find currently selected experiment details
-  const activeExp = experiments.find((e) => e.experiment_id === selectedExpId) || experiments[0];
+  const activeExp = experiments.find((e) => e.experiment_id === activeExpId) || experiments[0];
 
   // Helper to format date nicely
   const formatDate = (isoString?: string) => {
@@ -162,9 +161,9 @@ export const Experiments: React.FC = () => {
             Selected Experiment:
           </span>
           <select
-            value={selectedExpId || ""}
-            onChange={(e) => setSelectedExpId(e.target.value)}
             className="flex h-9 rounded border border-border bg-card px-3 py-1 pr-8 text-xs shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary font-mono"
+            value={activeExpId || ""}
+            onChange={(e) => setSelectedExpId(e.target.value)}
           >
             {experiments.map((exp) => (
               <option key={exp.experiment_id} value={exp.experiment_id}>

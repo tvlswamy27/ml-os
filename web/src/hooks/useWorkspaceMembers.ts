@@ -1,7 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { projectService } from '../services/projectService';
-import type { WorkspaceMember, WorkspaceRole } from '../types';
-import { useToast } from '../components/ui/use-toast';
+import type { WorkspaceRole } from '../types';
+import { useToast } from '../hooks/useToast';
 
 export const useWorkspaceMembers = (workspaceId: number | undefined) => {
   const queryClient = useQueryClient();
@@ -17,18 +17,11 @@ export const useWorkspaceMembers = (workspaceId: number | undefined) => {
     mutationFn: ({ email }: { email: string }) => projectService.addWorkspaceMember(workspaceId!, email),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['workspaces', workspaceId, 'members'] });
-      toast({
-        title: 'Member Added',
-        description: 'Successfully added user to workspace.',
-      });
+      toast('Successfully added user to workspace.', 'success');
     },
     onError: (error: any) => {
       const message = error.response?.data?.detail || 'Failed to add member.';
-      toast({
-        title: 'Error Adding Member',
-        description: message,
-        variant: 'destructive',
-      });
+      toast(message, 'error');
     },
   });
 
@@ -37,18 +30,11 @@ export const useWorkspaceMembers = (workspaceId: number | undefined) => {
       projectService.updateWorkspaceMemberRole(workspaceId!, userId, role),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['workspaces', workspaceId, 'members'] });
-      toast({
-        title: 'Role Updated',
-        description: 'Successfully updated member role.',
-      });
+      toast('Successfully updated member role.', 'success');
     },
     onError: (error: any) => {
       const message = error.response?.data?.detail || 'Failed to update role.';
-      toast({
-        title: 'Error Updating Role',
-        description: message,
-        variant: 'destructive',
-      });
+      toast(message, 'error');
     },
   });
 
@@ -56,18 +42,11 @@ export const useWorkspaceMembers = (workspaceId: number | undefined) => {
     mutationFn: ({ userId }: { userId: number }) => projectService.removeWorkspaceMember(workspaceId!, userId),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['workspaces', workspaceId, 'members'] });
-      toast({
-        title: 'Member Removed',
-        description: 'Successfully removed member from workspace.',
-      });
+      toast('Successfully removed member from workspace.', 'success');
     },
     onError: (error: any) => {
       const message = error.response?.data?.detail || 'Failed to remove member.';
-      toast({
-        title: 'Error Removing Member',
-        description: message,
-        variant: 'destructive',
-      });
+      toast(message, 'error');
     },
   });
 

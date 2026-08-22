@@ -16,9 +16,9 @@ import { canOperate } from "../utils/rbac";
 
 export const Run: React.FC = () => {
   const { user } = useAuth();
-  const { activeWorkspace, selectedProjectId } = useProjectStore();
+  const { selectedWorkspaceId, selectedProjectId } = useProjectStore();
   const { toast } = useToast();
-  const { members } = useWorkspaceMembers(activeWorkspace?.id);
+  const { members } = useWorkspaceMembers(selectedWorkspaceId ?? undefined);
   
   const currentUserMember = members.find((m) => m.user_id === user?.id);
   const userCanOperate = canOperate(currentUserMember?.role);

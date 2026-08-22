@@ -77,6 +77,18 @@ export const apiClient = {
     return handleResponse<T>(response);
   },
 
+  patch: async <T>(url: string, body?: any): Promise<T> => {
+    const response = await fetch(`${BASE_URL}${url}`, {
+      method: 'PATCH',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: body ? JSON.stringify(body) : undefined,
+      credentials: 'include',
+    });
+    return handleResponse<T>(response);
+  },
+
   delete: async <T>(url: string): Promise<T> => {
     const response = await fetch(`${BASE_URL}${url}`, {
       method: 'DELETE',

@@ -4,7 +4,7 @@ import { useWorkspaceMembers } from '../hooks/useWorkspaceMembers';
 import { useAuth } from '../hooks/useAuth';
 import { useProjectStore } from '../store/projectStore';
 import { canAdminister } from '../utils/rbac';
-import { WorkspaceRole } from '../types';
+import type { WorkspaceRole } from '../types';
 import { Card, CardHeader, CardTitle, CardContent } from '../components/Card';
 import { Button } from '../components/Button';
 import { Input } from '../components/Input';
@@ -12,7 +12,7 @@ import { AlertCircle } from 'lucide-react';
 
 export const WorkspaceSettings: React.FC = () => {
   const { user } = useAuth();
-  const workspaceId = useProjectStore((state) => state.activeWorkspace?.id);
+  const workspaceId = useProjectStore((state) => state.selectedWorkspaceId ?? undefined);
   const {
     members,
     isLoading,
@@ -148,7 +148,7 @@ export const WorkspaceSettings: React.FC = () => {
                       <span className="capitalize text-muted-foreground">{member.role}</span>
                     )}
                   </td>
-                  <td className="py-2.5 px-4 text-muted-foreground font-mono">{new Date(member.created_at).toLocaleDateString()}</td>
+                  <td className="py-2.5 px-4 text-muted-foreground font-mono">{new Date(member.joined_at).toLocaleDateString()}</td>
                   {isAdmin && (
                     <td className="py-2.5 px-4 text-right">
                       {member.user_id !== user?.id && (

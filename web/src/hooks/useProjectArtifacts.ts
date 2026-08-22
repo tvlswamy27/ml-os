@@ -1,6 +1,5 @@
 import { useQuery, useMutation } from '@tanstack/react-query';
 import { projectService } from '../services/projectService';
-import type { Artifact } from '../types';
 
 export const useProjectArtifacts = (projectId: number | null) => {
   const query = useQuery({
