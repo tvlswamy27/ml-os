@@ -82,12 +82,6 @@ df = pd.{read_func}("{dataset_path_str}")
         eval_code = ""
         if has_model:
             target = memory.dataset.target if (memory.dataset and memory.dataset.target) else "target"
-            prob_type = "Classification"
-            if memory.project_profile and memory.project_profile.problem_type:
-                prob_type = memory.project_profile.problem_type
-            elif memory.dataset and memory.dataset.problem_type:
-                prob_type = memory.dataset.problem_type
-
             df_name = "test_df" if has_split else "df"
             eval_code = f"""
 # ==========================================
@@ -103,7 +97,10 @@ y_test = {df_name}["{target}"]
 preds = model.predict(X_test)
 
 metrics = {{}}
-if "{prob_type}".lower() == "classification":
+# Choose metrics from the model that was actually trained.
+from sklearn.base import is_classifier
+
+if is_classifier(model):
     from sklearn.metrics import accuracy_score, precision_score, recall_score
     metrics["accuracy"] = float(accuracy_score(y_test, preds))
     metrics["precision"] = float(precision_score(y_test, preds, average="weighted", zero_division=0))

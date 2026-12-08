@@ -34,7 +34,7 @@ class ProductionRecommender:
             json_path.write_text(json.dumps(summary_data, indent=2), encoding="utf-8")
             return {"summary_json": str(json_path)}
 
-        successful.sort(key=lambda r: r.cv_mean, reverse=True)
+        successful.sort(key=lambda r: r.rank_score, reverse=True)
         best_acc = successful[0]
         fastest = min(successful, key=lambda r: r.prediction_time)
 
@@ -57,7 +57,7 @@ class ProductionRecommender:
         best_overall = best_acc
         for r in successful:
             if (
-                r.cv_mean >= best_acc.cv_mean * 0.98
+                r.rank_score >= best_acc.rank_score - abs(best_acc.rank_score) * 0.02
                 and r.prediction_time < best_acc.prediction_time * 0.5
             ):
                 best_overall = r

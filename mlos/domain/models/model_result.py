@@ -32,3 +32,8 @@ class ModelResult:
     artifacts: dict[str, str] = field(default_factory=dict)
     model_object: Any | None = None
     fitted_preprocessor: Any | None = None
+
+    @property
+    def rank_score(self) -> float:
+        """Score where higher is always better (RMSE is an error, so it is negated)."""
+        return -self.cv_mean if "rmse" in self.metrics else self.cv_mean

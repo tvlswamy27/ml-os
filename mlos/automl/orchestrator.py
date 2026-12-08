@@ -244,7 +244,7 @@ class AutoMLOrchestrator:
                     model_id=meta.model_id,
                     model_name=meta.name,
                     status="SUCCESS",
-                    metrics={scoring: cv_mean},
+                    metrics={"rmse" if scoring == "neg_mean_squared_error" else scoring: cv_mean},
                     cv_scores=cv_scores.tolist(),
                     cv_mean=cv_mean,
                     cv_std=cv_std,
@@ -320,7 +320,7 @@ class AutoMLOrchestrator:
         # Explainability Artifacts (Best Model)
         successful_res = [r for r in results if r.status == "SUCCESS"]
         if successful_res:
-            best_res = max(successful_res, key=lambda r: r.cv_mean)
+            best_res = max(successful_res, key=lambda r: r.rank_score)
             best_meta = ModelCatalog.get(best_res.model_id) or ModelMetadata(
                 best_res.model_id, best_res.model_name, []
             )
