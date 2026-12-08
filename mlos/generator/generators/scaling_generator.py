@@ -41,7 +41,7 @@ class ScalingGenerator(BaseGenerator):
             scaler_init = "StandardScaler()"
 
         if cols:
-            cols_str = ", ".join(f"'{c}'" for c in cols)
+            cols_str = ", ".join(repr(c) for c in cols)
             code = f"""
 scaler = {scaler_init}
 df[[{cols_str}]] = scaler.fit_transform(df[[{cols_str}]])

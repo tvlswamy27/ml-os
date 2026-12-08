@@ -44,10 +44,7 @@ class ModelGenerator(BaseGenerator):
             # Construct the parameters string for instantiation
             param_parts = []
             for k, v in params.items():
-                if isinstance(v, str):
-                    param_parts.append(f"{k}='{v}'")
-                else:
-                    param_parts.append(f"{k}={v}")
+                param_parts.append(f"{k}={v!r}")
             param_str = ", ".join(param_parts)
 
             target = context.target_column if context else "target"
@@ -68,8 +65,8 @@ class ModelGenerator(BaseGenerator):
 model = {class_name}({param_str})
 
 # Prepare features and target
-X = {df_name}.drop(columns=['{target}'])
-y = {df_name}['{target}']
+X = {df_name}.drop(columns=[{target!r}])
+y = {df_name}[{target!r}]
 
 model.fit(X, y)
 """.strip()

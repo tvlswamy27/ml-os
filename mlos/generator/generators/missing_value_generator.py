@@ -45,24 +45,24 @@ class MissingValueGenerator(BaseGenerator):
             imports = ["from sklearn.impute import SimpleImputer"]
             code = f"""
 imputer = SimpleImputer(strategy="median")
-df[['{column}']] = imputer.fit_transform(df[['{column}']])
+df[[{column!r}]] = imputer.fit_transform(df[[{column!r}]])
 """.strip()
         elif strategy == "Mode Imputation":
             imports = ["from sklearn.impute import SimpleImputer"]
             code = f"""
 imputer = SimpleImputer(strategy="most_frequent")
-df[['{column}']] = imputer.fit_transform(df[['{column}']])
+df[[{column!r}]] = imputer.fit_transform(df[[{column!r}]])
 """.strip()
         elif strategy == "Mean Imputation":
             imports = ["from sklearn.impute import SimpleImputer"]
             code = f"""
 imputer = SimpleImputer(strategy="mean")
-df[['{column}']] = imputer.fit_transform(df[['{column}']])
+df[[{column!r}]] = imputer.fit_transform(df[[{column!r}]])
 """.strip()
         elif strategy == "drop":
-            code = f"df = df.drop(columns=['{column}'])"
+            code = f"df = df.drop(columns=[{column!r}])"
         else:
-            code = f"# No generator available for strategy: {strategy}."
+            code = f"# No generator available for strategy: {strategy!r}."
 
         return GeneratedCode(
             title=decision.title,

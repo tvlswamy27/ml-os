@@ -67,7 +67,7 @@ class AssemblyService:
             suffix = Path(dataset_path_str).suffix.lower()
             read_func = "read_parquet" if suffix == ".parquet" else "read_csv"
             loader_code = f"""import pandas as pd
-df = pd.{read_func}("{dataset_path_str}")
+df = pd.{read_func}({dataset_path_str!r})
 """
 
         # Write execution pipeline
@@ -92,8 +92,8 @@ import json
 from pathlib import Path
 
 # Evaluate on test set
-X_test = {df_name}.drop(columns=["{target}"])
-y_test = {df_name}["{target}"]
+X_test = {df_name}.drop(columns=[{target!r}])
+y_test = {df_name}[{target!r}]
 preds = model.predict(X_test)
 
 metrics = {{}}
