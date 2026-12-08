@@ -34,13 +34,17 @@ export const Signup: React.FC = () => {
       // 2. Perform auto-login
       await loginMutation.mutateAsync({ email, password });
       
-      toast("Workspace account created successfully", "success");
-      navigate("/workspace");
+      toast("Account created", "success");
+      navigate("/guide");
     } catch (err: any) {
       if (err instanceof ApiRequestError) {
-        toast(err.message, "error");
+        if (err.status === 400 || err.status === 409) {
+          toast(err.message || "Unable to create your account right now. Please try again.", "error");
+        } else {
+          toast(err.message, "error");
+        }
       } else {
-        toast(err.message || "Failed to create account", "error");
+        toast("Unable to create your account right now. Please try again.", "error");
       }
     }
   };
@@ -54,8 +58,8 @@ export const Signup: React.FC = () => {
               <FolderDot className="h-5 w-5 text-primary" />
             </div>
           </div>
-          <CardTitle className="text-md font-bold tracking-tight text-foreground">Create Workspace</CardTitle>
-          <CardDescription>Configure your ML-OS development account.</CardDescription>
+          <CardTitle className="text-md font-bold tracking-tight text-foreground">Create your account</CardTitle>
+          <CardDescription>Save your projects and come back to them any time.</CardDescription>
         </CardHeader>
         
         <form onSubmit={handleSubmit}>
@@ -71,7 +75,7 @@ export const Signup: React.FC = () => {
                   id="name"
                   type="text"
                   className="pl-10 text-xs h-9"
-                  placeholder="Vikram Tanakala"
+                  placeholder="Your name"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                 />
@@ -89,7 +93,7 @@ export const Signup: React.FC = () => {
                   id="email"
                   type="email"
                   className="pl-10 text-xs h-9"
-                  placeholder="engineer@mlos.org"
+                  placeholder="you@example.com"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                 />

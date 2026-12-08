@@ -1,3 +1,4 @@
+import os
 from fastapi import APIRouter, Depends, HTTPException, Response, Request, status
 from sqlalchemy.orm import Session
 from ..database import get_db
@@ -93,3 +94,45 @@ def logout(request: Request, response: Response, db: Session = Depends(get_db)):
 @router.get("/me", response_model=schemas.UserResponse)
 def get_me(current_user: models.User = Depends(get_current_user)):
     return current_user
+
+@router.post("/forgot-password")
+def forgot_password(request: schemas.ForgotPasswordRequest, db: Session = Depends(get_db)):
+    from ..services.email_service import EmailService
+    user = db.query(models.User).filter(models.User.email == request.email).first()
+    
+    # Always return a success message to prevent email enumeration
+    message = "If an account with that email exists, we have sent a password reset link."
+    
+    if user:
+        auth_service = AuthService(db)
+        token = auth_service.generate_reset_token(user.id)
+        
+        # Construct reset link
+        # Never build this from request headers: the caller controls them.
+        frontend_url = os.environ.get("FRONTEND_URL", "http://localhost:5173").rstrip("/")
+        reset_link = f"{frontend_url}/reset-password?token={token}"
+        
+        email_service = EmailService()
+        email_service.send_password_reset(user.email, reset_link)
+        
+    return {"message": message}
+
+@router.post("/reset-password")
+def reset_password(request: schemas.ResetPasswordRequest, db: Session = Depends(get_db)):
+    auth_service = AuthService(db)
+    user_id = auth_service.validate_reset_token(request.token)
+    
+    if not user_id:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid or expired reset token."
+        )
+        
+    success = auth_service.update_password(user_id, request.new_password)
+    if not success:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Failed to update password."
+        )
+        
+    return {"message": "Password has been successfully reset."}

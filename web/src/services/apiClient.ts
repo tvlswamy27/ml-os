@@ -17,6 +17,20 @@ export class ApiRequestError extends Error {
   }
 }
 
+async function safeFetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
+  try {
+    return await fetch(input, init);
+  } catch (err: any) {
+    if (err instanceof TypeError && err.message === 'Failed to fetch') {
+      throw new ApiRequestError(0, {
+        code: 'NETWORK_ERROR',
+        message: "PrismPath couldn't connect to the server. Please make sure the server is running and try again.",
+      });
+    }
+    throw err;
+  }
+}
+
 async function handleResponse<T>(response: Response): Promise<T> {
   if (!response.ok) {
     let errorPayload: any = {};
@@ -55,7 +69,7 @@ async function handleResponse<T>(response: Response): Promise<T> {
 
 export const apiClient = {
   get: async <T>(url: string): Promise<T> => {
-    const response = await fetch(`${BASE_URL}${url}`, {
+    const response = await safeFetch(`${BASE_URL}${url}`, {
       method: 'GET',
       headers: {
         'Content-Type': 'application/json',
@@ -66,7 +80,7 @@ export const apiClient = {
   },
 
   post: async <T>(url: string, body?: any): Promise<T> => {
-    const response = await fetch(`${BASE_URL}${url}`, {
+    const response = await safeFetch(`${BASE_URL}${url}`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -77,8 +91,20 @@ export const apiClient = {
     return handleResponse<T>(response);
   },
 
+  patch: async <T>(url: string, body?: any): Promise<T> => {
+    const response = await safeFetch(`${BASE_URL}${url}`, {
+      method: 'PATCH',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: body ? JSON.stringify(body) : undefined,
+      credentials: 'include',
+    });
+    return handleResponse<T>(response);
+  },
+
   delete: async <T>(url: string): Promise<T> => {
-    const response = await fetch(`${BASE_URL}${url}`, {
+    const response = await safeFetch(`${BASE_URL}${url}`, {
       method: 'DELETE',
       headers: {
         'Content-Type': 'application/json',
@@ -88,9 +114,20 @@ export const apiClient = {
     return handleResponse<T>(response);
   },
 
-  download: async (url: string, filename: string): Promise<void> => {
-    const response = await fetch(`${BASE_URL}${url}`, {
-      method: 'GET',
+  upload: async <T>(url: string, formData: FormData): Promise<T> => {
+    const response = await safeFetch(`${BASE_URL}${url}`, {
+      method: 'POST',
+      body: formData,
+      credentials: 'include',
+    });
+    return handleResponse<T>(response);
+  },
+
+  // Pass formData to upload a file and save the file the server sends back.
+  download: async (url: string, filename: string, formData?: FormData): Promise<void> => {
+    const response = await safeFetch(`${BASE_URL}${url}`, {
+      method: formData ? 'POST' : 'GET',
+      body: formData,
       credentials: 'include',
     });
     

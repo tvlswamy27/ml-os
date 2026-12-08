@@ -161,16 +161,26 @@ def reconstruct_project_memory(project_root: Path) -> ProjectMemory | None:
     if "notes" in config:
         memory.notes = config.get("notes", [])
 
-    dataset_path = config.get("dataset_path")
-    if dataset_path:
+    dataset_info = config.get("dataset", {})
+    if isinstance(dataset_info, dict) and "path" in dataset_info:
         from mlos.domain.models.dataset import Dataset
-
-        dataset = Dataset(
-            path=dataset_path,
-            target=config.get("target_column"),
-        )
-        memory.dataset = dataset
-
+        
+        memory.dataset = Dataset(path=dataset_info["path"])
+        if "target" in dataset_info:
+            memory.dataset.target = dataset_info["target"]
+        if "rows" in dataset_info:
+            memory.dataset.rows = dataset_info["rows"]
+        if "columns" in dataset_info:
+            memory.dataset.columns = dataset_info["columns"]
+    else:
+        dataset_path = config.get("dataset_path")
+        if dataset_path:
+            from mlos.domain.models.dataset import Dataset
+            memory.dataset = Dataset(
+                path=dataset_path,
+                target=config.get("target_column"),
+            )
+            
     if "reflection_sessions" in config:
         memory.reflection_sessions = [
             dict_to_reflection_session(s) for s in config["reflection_sessions"]

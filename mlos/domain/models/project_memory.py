@@ -28,7 +28,7 @@ from mlos.domain.models.pipeline_source import PipelineSource
 from mlos.domain.models.planning.planning_session import PlanningSession
 from mlos.domain.models.project_profile import ProjectProfile
 from mlos.domain.models.reflection.reflection_session import ReflectionSession
-
+from mlos.domain.models.recommendation import Recommendation
 
 @dataclass
 class ProjectMemory(BaseModel):
@@ -59,6 +59,8 @@ class ProjectMemory(BaseModel):
     planning_sessions: list[PlanningSession] = field(default_factory=list)
 
     decisions: list[Decision] = field(default_factory=list)
+
+    recommendations: list[Recommendation] = field(default_factory=list)
 
     generated_codes: list[GeneratedCode] = field(default_factory=list)
 

@@ -444,7 +444,7 @@ class MLOSEngine:
             )
 
             successful = [r for r in results if r.status == "SUCCESS"]
-            best_res = max(successful, key=lambda r: r.cv_mean) if successful else None
+            best_res = max(successful, key=lambda r: r.rank_score) if successful else None
 
             self._complete_stage("AutoML Search", active_run_id)
 
@@ -812,7 +812,7 @@ class MLOSEngine:
 
         candidate_trials = []
         successful_results = [r for r in results if r.status == "SUCCESS"]
-        successful_results.sort(key=lambda r: r.cv_mean, reverse=True)
+        successful_results.sort(key=lambda r: r.rank_score, reverse=True)
         success_rank_map = {r.model_id: idx + 1 for idx, r in enumerate(successful_results)}
 
         for r in results:
@@ -826,9 +826,6 @@ class MLOSEngine:
                 metric_score = r.metrics[metric_name]
             elif r.cv_mean:
                 metric_score = r.cv_mean
-
-            if prob_type and "regression" in prob_type.lower():
-                metric_name = "neg_mean_squared_error"
 
             rank = success_rank_map.get(r.model_id, len(successful_results) + 1)
             selected = (best_res is not None and r.model_id == best_res.model_id)
@@ -922,6 +919,9 @@ class MLOSEngine:
             self.project_memory,
         )
 
+        self.project_memory.decisions = decisions
+        self.project_memory.recommendations = recommendations
+
         return AnalysisReport(
             dataset=dataset,
             decisions=decisions,
@@ -982,7 +982,7 @@ class MLOSEngine:
         )
 
         successful = [r for r in results if r.status == "SUCCESS"]
-        best_res = max(successful, key=lambda r: r.cv_mean) if successful else None
+        best_res = max(successful, key=lambda r: r.rank_score) if successful else None
 
         # Track experiment
         from mlos.experiment.ids import generate_experiment_id

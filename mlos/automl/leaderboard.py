@@ -33,7 +33,7 @@ class LeaderboardGenerator:
         output_dir.mkdir(parents=True, exist_ok=True)
 
         successful_results = [r for r in results if r.status == "SUCCESS"]
-        successful_results.sort(key=lambda r: r.cv_mean, reverse=True)
+        successful_results.sort(key=lambda r: r.rank_score, reverse=True)
 
         # Categorical winners
         best_accuracy = successful_results[0] if successful_results else None

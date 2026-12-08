@@ -27,7 +27,9 @@ class CodeAssembler:
             for imp in gc.imports:
                 all_imports.add(imp.strip())
             if gc.code:
-                code_blocks.append(f"# Step: {gc.title}\n{gc.code.strip()}")
+                # Titles contain column names: keep them on one comment line.
+                title = " ".join(gc.title.split())
+                code_blocks.append(f"# Step: {title}\n{gc.code.strip()}")
 
         imports_block = "\n".join(sorted(list(all_imports)))
         body_block = "\n\n".join(code_blocks)

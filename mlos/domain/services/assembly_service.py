@@ -67,7 +67,7 @@ class AssemblyService:
             suffix = Path(dataset_path_str).suffix.lower()
             read_func = "read_parquet" if suffix == ".parquet" else "read_csv"
             loader_code = f"""import pandas as pd
-df = pd.{read_func}("{dataset_path_str}")
+df = pd.{read_func}({dataset_path_str!r})
 """
 
         # Write execution pipeline
@@ -82,12 +82,6 @@ df = pd.{read_func}("{dataset_path_str}")
         eval_code = ""
         if has_model:
             target = memory.dataset.target if (memory.dataset and memory.dataset.target) else "target"
-            prob_type = "Classification"
-            if memory.project_profile and memory.project_profile.problem_type:
-                prob_type = memory.project_profile.problem_type
-            elif memory.dataset and memory.dataset.problem_type:
-                prob_type = memory.dataset.problem_type
-
             df_name = "test_df" if has_split else "df"
             eval_code = f"""
 # ==========================================
@@ -98,12 +92,15 @@ import json
 from pathlib import Path
 
 # Evaluate on test set
-X_test = {df_name}.drop(columns=["{target}"])
-y_test = {df_name}["{target}"]
+X_test = {df_name}.drop(columns=[{target!r}])
+y_test = {df_name}[{target!r}]
 preds = model.predict(X_test)
 
 metrics = {{}}
-if "{prob_type}".lower() == "classification":
+# Choose metrics from the model that was actually trained.
+from sklearn.base import is_classifier
+
+if is_classifier(model):
     from sklearn.metrics import accuracy_score, precision_score, recall_score
     metrics["accuracy"] = float(accuracy_score(y_test, preds))
     metrics["precision"] = float(precision_score(y_test, preds, average="weighted", zero_division=0))

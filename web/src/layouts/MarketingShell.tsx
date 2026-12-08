@@ -14,9 +14,7 @@ export const MarketingShell: React.FC<MarketingShellProps> = ({ children }) => {
 
   const links = [
     { label: "Features", path: "/features" },
-    { label: "How It Works", path: "/how-it-works" },
-    { label: "Docs", path: "/docs" },
-    { label: "Pricing", path: "/pricing" },
+    { label: "How It Works", path: "/#how-it-works" },
     { label: "About", path: "/about" },
   ];
 
@@ -33,7 +31,7 @@ export const MarketingShell: React.FC<MarketingShellProps> = ({ children }) => {
         <Link to="/" className="flex items-center space-x-2">
           <FolderDot className="h-5 w-5 text-primary" />
           <span className="font-bold tracking-tight text-sm">
-            ML<span className="text-primary font-mono font-normal">-OS</span>
+            Prism<span className="text-primary">Path</span>
           </span>
         </Link>
 
@@ -56,20 +54,12 @@ export const MarketingShell: React.FC<MarketingShellProps> = ({ children }) => {
         {/* Desktop CTAs */}
         <div className="hidden md:flex items-center space-x-3">
           <Button
-            variant="ghost"
-            size="sm"
-            className="text-xs h-8 text-muted-foreground hover:text-foreground"
-            onClick={() => navigate("/login")}
-          >
-            Sign In
-          </Button>
-          <Button
             variant="primary"
             size="sm"
             className="text-xs h-8"
-            onClick={() => navigate("/workspace")}
+            onClick={() => navigate("/login")}
           >
-            Start Building
+            Get Started
             <ArrowRight className="h-3 w-3 ml-1.5" />
           </Button>
         </div>
@@ -100,20 +90,12 @@ export const MarketingShell: React.FC<MarketingShellProps> = ({ children }) => {
           ))}
           <div className="flex flex-col space-y-2 pt-4">
             <Button
-              variant="secondary"
+              variant="primary"
               size="md"
               className="w-full text-xs"
               onClick={() => handleNav("/login")}
             >
-              Sign In
-            </Button>
-            <Button
-              variant="primary"
-              size="md"
-              className="w-full text-xs"
-              onClick={() => handleNav("/workspace")}
-            >
-              Start Building
+              Get Started
               <ArrowRight className="h-3 w-3 ml-1.5" />
             </Button>
           </div>
@@ -129,7 +111,7 @@ export const MarketingShell: React.FC<MarketingShellProps> = ({ children }) => {
           <div className="flex items-center space-x-2">
             <FolderDot className="h-4 w-4 text-primary" />
             <span className="text-xs font-semibold">
-              ML-OS <span className="text-muted-foreground font-normal">© 2026</span>
+              PrismPath <span className="text-muted-foreground font-normal">© 2026</span>
             </span>
           </div>
           <p className="text-[10px] text-muted-foreground font-mono">

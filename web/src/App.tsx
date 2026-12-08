@@ -2,23 +2,19 @@ import * as React from "react";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { ToastProvider } from "./components/Toast";
 import { MarketingShell } from "./layouts/MarketingShell";
-import { AppShell } from "./layouts/AppShell";
+import { AuthShell } from "./layouts/AuthShell";
 import { AuthGuard } from "./components/AuthGuard";
 
 // Page Views
 import { Home } from "./pages/Home";
 import { Features } from "./pages/Features";
-import { HowItWorks } from "./pages/HowItWorks";
-import { Docs } from "./pages/Docs";
-import { Pricing } from "./pages/Pricing";
+
 import { About } from "./pages/About";
 import { Login } from "./pages/Login";
 import { Signup } from "./pages/Signup";
 import { ForgotPassword } from "./pages/ForgotPassword";
-import { Dashboard } from "./pages/Dashboard";
-import { Analyze } from "./pages/Analyze";
-import { Run } from "./pages/Run";
-import { Experiments } from "./pages/Experiments";
+import { ResetPassword } from "./pages/ResetPassword";
+import { GuidePage } from "./pages/guide/GuidePage";
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
@@ -41,9 +37,7 @@ export const App: React.FC = () => {
           <Route
             path="/"
             element={
-              <MarketingShell>
-                <Home />
-              </MarketingShell>
+              <Home />
             }
           />
           <Route
@@ -54,30 +48,7 @@ export const App: React.FC = () => {
               </MarketingShell>
             }
           />
-          <Route
-            path="/how-it-works"
-            element={
-              <MarketingShell>
-                <HowItWorks />
-              </MarketingShell>
-            }
-          />
-          <Route
-            path="/docs"
-            element={
-              <MarketingShell>
-                <Docs />
-              </MarketingShell>
-            }
-          />
-          <Route
-            path="/pricing"
-            element={
-              <MarketingShell>
-                <Pricing />
-              </MarketingShell>
-            }
-          />
+          <Route path="/how-it-works" element={<Navigate to="/#stage-1" replace />} />
           <Route
             path="/about"
             element={
@@ -91,66 +62,44 @@ export const App: React.FC = () => {
           <Route
             path="/login"
             element={
-              <MarketingShell>
+              <AuthShell>
                 <Login />
-              </MarketingShell>
+              </AuthShell>
             }
           />
           <Route
             path="/signup"
             element={
-              <MarketingShell>
+              <AuthShell>
                 <Signup />
-              </MarketingShell>
+              </AuthShell>
             }
           />
           <Route
             path="/forgot-password"
             element={
-              <MarketingShell>
+              <AuthShell>
                 <ForgotPassword />
-              </MarketingShell>
+              </AuthShell>
+            }
+          />
+          <Route
+            path="/reset-password"
+            element={
+              <AuthShell>
+                <ResetPassword />
+              </AuthShell>
             }
           />
 
-          {/* Authenticated Workspace App Layouts */}
+          {/* The old workspace screens were replaced by the guide */}
+          <Route path="/workspace/*" element={<Navigate to="/guide" replace />} />
+
           <Route
-            path="/workspace"
+            path="/guide"
             element={
               <AuthGuard>
-                <AppShell>
-                  <Dashboard />
-                </AppShell>
-              </AuthGuard>
-            }
-          />
-          <Route
-            path="/workspace/analyze"
-            element={
-              <AuthGuard>
-                <AppShell>
-                  <Analyze />
-                </AppShell>
-              </AuthGuard>
-            }
-          />
-          <Route
-            path="/workspace/run"
-            element={
-              <AuthGuard>
-                <AppShell>
-                  <Run />
-                </AppShell>
-              </AuthGuard>
-            }
-          />
-          <Route
-            path="/workspace/experiments"
-            element={
-              <AuthGuard>
-                <AppShell>
-                  <Experiments />
-                </AppShell>
+                <GuidePage />
               </AuthGuard>
             }
           />

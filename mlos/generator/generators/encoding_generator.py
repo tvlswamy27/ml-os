@@ -36,12 +36,12 @@ class EncodingGenerator(BaseGenerator):
 
         if decision.strategy == "One-Hot Encoding":
             imports = ["import pandas as pd"]
-            code = f'df = pd.get_dummies(df, columns=["{column_name}"])'
+            code = f'df = pd.get_dummies(df, columns=[{column_name!r}])'
         elif decision.strategy == "Label Encoding":
             imports = ["from sklearn.preprocessing import LabelEncoder"]
             code = f"""
 le = LabelEncoder()
-df["{column_name}"] = le.fit_transform(df["{column_name}"])
+df[{column_name!r}] = le.fit_transform(df[{column_name!r}])
 """.strip()
         else:
             imports = []
