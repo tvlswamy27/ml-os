@@ -123,9 +123,11 @@ export const apiClient = {
     return handleResponse<T>(response);
   },
 
-  download: async (url: string, filename: string): Promise<void> => {
+  // Pass formData to upload a file and save the file the server sends back.
+  download: async (url: string, filename: string, formData?: FormData): Promise<void> => {
     const response = await safeFetch(`${BASE_URL}${url}`, {
-      method: 'GET',
+      method: formData ? 'POST' : 'GET',
+      body: formData,
       credentials: 'include',
     });
     

@@ -1,3 +1,4 @@
+import mimetypes
 from fastapi import FastAPI, HTTPException, status
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
@@ -5,7 +6,7 @@ from fastapi.responses import FileResponse
 from pathlib import Path
 
 from .database import engine, Base
-from .routers import auth, project
+from .routers import auth, guided, project
 
 # Create FastAPI application
 app = FastAPI(
@@ -35,6 +36,7 @@ app.add_middleware(
 # Include Routers
 app.include_router(auth.router)
 app.include_router(project.router)
+app.include_router(guided.router)
 
 
 @app.on_event("startup")
@@ -44,6 +46,8 @@ def on_startup():
 
 
 # Mount SPA frontend distribution if built
+# Some Windows machines map .js to text/plain, which makes browsers refuse to run it.
+mimetypes.add_type("text/javascript", ".js")
 dist_dir = Path(__file__).resolve().parents[3] / "web" / "dist"
 if dist_dir.exists():
     # Mount assets folder

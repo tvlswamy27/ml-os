@@ -1,0 +1,311 @@
+import * as React from "react";
+import { Link } from "react-router-dom";
+import { AnimatePresence, MotionConfig, motion } from "framer-motion";
+import { ArrowRight, Check, Download, RotateCcw, Sparkles, Trash2, Upload } from "lucide-react";
+import { guideApi, type ProjectSummary, type ProjectView } from "./api";
+import { DecisionCard, Findings, QuizCard, Visual } from "./parts";
+import { THEMES, item, list, themeStyle } from "./theme";
+import "./guide.css";
+
+const KEYS = Object.keys(THEMES);
+
+const Loader: React.FC<{ text: string }> = ({ text }) => (
+  <motion.div className="gd-loader" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} role="status">
+    <div>
+      {[0, 1, 2, 3].map((i) => (
+        <motion.i key={i} animate={{ y: [0, -18, 0] }} transition={{ repeat: Infinity, duration: 0.8, delay: i * 0.12 }} />
+      ))}
+    </div>
+    <p>{text}</p>
+  </motion.div>
+);
+
+const Home: React.FC<{
+  projects: ProjectSummary[];
+  onOpen: (id: string) => void;
+  onSample: () => void;
+  onUpload: (file: File) => void;
+  onDelete: (project: ProjectSummary) => void;
+}> = ({ projects, onOpen, onSample, onUpload, onDelete }) => (
+  <motion.div className="gd-home" variants={list} initial="hidden" animate="show">
+    <motion.h1 variants={item}>Solve a real data science problem.<br /><span>Understand every step.</span></motion.h1>
+    <motion.p variants={item}>Nine guided stages. You make the decisions, ML-OS explains them, and you finish ready to talk about your project.</motion.p>
+    <motion.div className="gd-journey" variants={list}>
+      {KEYS.map((key) => {
+        const t = THEMES[key];
+        return (
+          <motion.div key={key} variants={item} style={themeStyle(t)} whileHover={{ y: -8, rotate: -3 }}>
+            <t.icon size={22} />
+            <span>{t.label}</span>
+          </motion.div>
+        );
+      })}
+    </motion.div>
+    <motion.div className="gd-start" variants={item}>
+      <label className="gd-primary">
+        <Upload size={18} /> Upload your CSV
+        <input type="file" accept=".csv" onChange={(e) => { const f = e.target.files?.[0]; if (f) onUpload(f); e.target.value = ""; }} />
+      </label>
+      <button type="button" className="gd-secondary" onClick={onSample}><Sparkles size={18} /> Try sample data</button>
+    </motion.div>
+    {projects.length > 0 && (
+      <motion.div className="gd-projects" variants={item}>
+        <h2>Continue a project</h2>
+        {projects.map((p) => (
+          <motion.div key={p.id} className="gd-project" whileHover={{ x: 6 }}>
+            <button type="button" onClick={() => onOpen(p.id)}>
+              <strong>{p.name}</strong>
+              <span className="gd-progress"><i style={{ width: `${(p.done / p.total) * 100}%` }} /></span>
+              <small>{p.done} of {p.total} stages</small>
+            </button>
+            <button type="button" aria-label={`Delete ${p.name}`} onClick={() => onDelete(p)}><Trash2 size={16} /></button>
+          </motion.div>
+        ))}
+      </motion.div>
+    )}
+  </motion.div>
+);
+
+const Flashcard: React.FC<{ question: string; answer: string }> = ({ question, answer }) => {
+  const [open, setOpen] = React.useState(false);
+  return (
+    <motion.button type="button" layout className={`gd-flash ${open ? "open" : ""}`} onClick={() => setOpen(!open)}
+      variants={item} whileHover={{ y: -4 }} aria-expanded={open}>
+      <strong>{question}</strong>
+      {open
+        ? <motion.span initial={{ opacity: 0, rotateX: -60 }} animate={{ opacity: 1, rotateX: 0 }}>{answer}</motion.span>
+        : <small>Say your answer out loud, then click to compare</small>}
+    </motion.button>
+  );
+};
+
+const Finished: React.FC<{ view: ProjectView; onError: (e: unknown) => void }> = ({ view, onError }) => {
+  const answers = Object.values(view.quiz).flat();
+  const cards = KEYS.flatMap((key) => view.history[key]?.outcome.interview ?? []);
+  const [scored, setScored] = React.useState<string | null>(null);
+  const predict = (file: File) => {
+    setScored("Scoring your rows…");
+    guideApi.predict(view.id, file)
+      .then(() => setScored(`Done: predictions.csv holds your rows from ${file.name} with the model's answers added.`))
+      .catch((e) => { setScored(null); onError(e); });
+  };
+  return (
+    <motion.div variants={list} initial="hidden" animate="show" className="gd-stack">
+      <motion.section className="gd-card gd-trophy" variants={item}>
+        <motion.div animate={{ y: [0, -10, 0], rotate: [0, -6, 6, 0] }} transition={{ repeat: Infinity, duration: 3 }}>🏆</motion.div>
+        <h2>Project complete!</h2>
+        <p>{answers.length ? `You answered ${answers.filter(Boolean).length} of ${answers.length} questions correctly.` : "Practise with the interview cards below."}</p>
+        <div className="gd-downloads">
+          {["report.md", "interview_notes.md", "train.py", "pipeline_steps.py", "config.json", "model.joblib"].map((name) => (
+            <button type="button" key={name} className="gd-secondary" onClick={() => guideApi.download(view.id, name).catch(onError)}>
+              <Download size={15} /> {name}
+            </button>
+          ))}
+        </div>
+      </motion.section>
+      <motion.section className="gd-card gd-trophy" variants={item}>
+        <h3>Use your model on new data</h3>
+        <p>Upload a CSV with the same input columns. You do not need the column you predicted.</p>
+        <div className="gd-start">
+          <label className="gd-primary">
+            <Upload size={18} /> Score a CSV
+            <input type="file" accept=".csv" onChange={(e) => { const f = e.target.files?.[0]; if (f) predict(f); e.target.value = ""; }} />
+          </label>
+        </div>
+        {scored && <p className="gd-hint" role="status">{scored}</p>}
+      </motion.section>
+      <motion.h2 variants={item}>Interview practice</motion.h2>
+      <motion.div className="gd-flashes" variants={list}>
+        {cards.map(([q, a]) => <Flashcard key={q} question={q} answer={a} />)}
+      </motion.div>
+    </motion.div>
+  );
+};
+
+export const GuidePage: React.FC = () => {
+  const [projects, setProjects] = React.useState<ProjectSummary[]>([]);
+  const [view, setView] = React.useState<ProjectView | null>(null);
+  // The stage on screen. A finished stage shows its result; the current one shows its decisions.
+  const [shown, setShown] = React.useState<string | null>(null);
+  const [choices, setChoices] = React.useState<Record<string, string | string[]>>({});
+  const [busy, setBusy] = React.useState<string | null>(null);
+  const [error, setError] = React.useState<string | null>(null);
+  const [results, setResults] = React.useState<boolean[]>([]); // quiz answers given on this screen
+
+  const fail = React.useCallback((e: unknown) => setError(e instanceof Error ? e.message : "Something went wrong."), []);
+  const refresh = React.useCallback(() => { guideApi.list().then(setProjects).catch(fail); }, [fail]);
+  React.useEffect(refresh, [refresh]);
+
+  const display = (next: ProjectView, stage: string | null) => {
+    setView(next);
+    setShown(stage);
+    setChoices({});
+    setResults([]);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  const run = async (message: string, action: () => Promise<void>) => {
+    setBusy(message);
+    setError(null);
+    try { await action(); } catch (e) { fail(e); } finally { setBusy(null); }
+  };
+
+  const open = (load: () => Promise<ProjectView>, message: string) =>
+    run(message, async () => { const next = await load(); display(next, next.current); });
+
+  const home = () => { setView(null); setShown(null); setError(null); refresh(); };
+
+  const stageKey = shown ?? "finish";
+  const theme = THEMES[shown ?? view?.current ?? "recommend"] ?? THEMES.problem;
+  const done = view && shown ? view.history[shown] : undefined;
+  const step = view && shown && shown === view.current ? view.step : null;
+  const next = view?.current ?? null;
+
+  const submit = () => {
+    if (!view || !step) return;
+    const body = Object.fromEntries(step.decisions.map((d) => [d.key, choices[d.key] ?? d.recommended]));
+    const slow = ["split", "prepare", "features", "model"].includes(step.key);
+    run(slow ? "Training and comparing models. This can take a moment…" : "Working…", async () => {
+      display(await guideApi.submit(view.id, step.key, body), step.key);
+    });
+  };
+
+  const answer = (correct: boolean) => {
+    if (!view || !shown) return;
+    const all = [...results, correct];
+    setResults(all);
+    guideApi.quiz(view.id, shown, all).then(() =>
+      setView((v) => v && { ...v, quiz: { ...v.quiz, [shown]: all } })).catch(fail);
+  };
+
+  const redo = () => {
+    if (!view || !shown) return;
+    if (!window.confirm("Redo this stage? Your decisions from here onwards will be cleared.")) return;
+    run("Rewinding…", async () => display(await guideApi.back(view.id, shown), shown));
+  };
+
+  return (
+    <MotionConfig reducedMotion="user">
+      <div className="gd-root" style={themeStyle(view ? theme : THEMES.problem)}>
+        <div className="gd-blobs" aria-hidden><i /><i /><i /></div>
+        <header className="gd-header">
+          <button type="button" className="gd-logo" onClick={home}><span>ML</span> OS Guide</button>
+          {view && <em>{view.name}</em>}
+          <Link to="/workspace">Workspace</Link>
+        </header>
+
+        {view && (
+          <nav className="gd-stepper" aria-label="Project stages">
+            {view.stages.map((s, i) => {
+              const t = THEMES[s.key];
+              const reachable = s.done || s.key === view.current;
+              return (
+                <button type="button" key={s.key} style={themeStyle(t)} disabled={!reachable}
+                  className={`${s.done ? "done" : ""} ${shown === s.key ? "active" : ""}`}
+                  aria-current={shown === s.key ? "step" : undefined}
+                  onClick={() => display(view, s.key)}>
+                  <span>
+                    {shown === s.key && <motion.i layoutId="halo" className="gd-halo" />}
+                    {s.done && shown !== s.key ? <Check size={18} strokeWidth={3} /> : <t.icon size={18} />}
+                  </span>
+                  <small>{i + 1}. {t.label}</small>
+                </button>
+              );
+            })}
+          </nav>
+        )}
+
+        {error && (
+          <motion.div className="gd-error" role="alert" initial={{ y: -12, opacity: 0 }} animate={{ y: 0, opacity: 1 }}>
+            {error} <button type="button" onClick={() => setError(null)}>Dismiss</button>
+          </motion.div>
+        )}
+
+        <main>
+          <AnimatePresence mode="wait">
+            <motion.div key={view ? `${view.id}-${stageKey}-${done ? "done" : "step"}` : "home"}
+              initial={{ opacity: 0, x: 50 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -50 }}
+              transition={{ duration: 0.28 }}>
+              {!view && (
+                <Home projects={projects} onSample={() => open(guideApi.sample, "Preparing sample data…")}
+                  onUpload={(f) => open(() => guideApi.upload(f), "Reading your file…")}
+                  onOpen={(id) => open(() => guideApi.get(id), "Opening project…")}
+                  onDelete={(p) => {
+                    if (window.confirm(`Delete "${p.name}" permanently?`)) {
+                      run("Deleting…", async () => { await guideApi.remove(p.id); refresh(); });
+                    }
+                  }} />
+              )}
+
+              {view && shown === null && <Finished view={view} onError={fail} />}
+
+              {view && shown && (step || done) && (
+                <div className="gd-stack">
+                  <div className="gd-hero">
+                    <motion.div animate={{ y: [0, -8, 0], rotate: [0, 5, 0] }} transition={{ repeat: Infinity, duration: 4 }}>
+                      <theme.icon size={34} />
+                    </motion.div>
+                    <div>
+                      <small>Stage {KEYS.indexOf(shown) + 1} of {KEYS.length}</small>
+                      <h2>{step?.title ?? done?.title}</h2>
+                      {step && <p>{step.goal}</p>}
+                    </div>
+                  </div>
+
+                  {step && (
+                    <motion.div className="gd-stack" variants={list} initial="hidden" animate="show">
+                      <motion.section className="gd-card gd-idea" variants={item}>
+                        <span className="gd-badge">The idea</span>
+                        <p>{step.learn}</p>
+                      </motion.section>
+                      <Findings title="What I found" lines={step.findings} />
+                      <Visual stage={shown} view={view} />
+                      {step.decisions.map((d) => (
+                        <DecisionCard key={d.key} decision={d} value={choices[d.key] ?? d.recommended}
+                          onChange={(v) => setChoices((c) => ({ ...c, [d.key]: v }))} />
+                      ))}
+                      <motion.button type="button" className="gd-primary gd-big" onClick={submit} disabled={!!busy}
+                        variants={item} whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.97 }}>
+                        Confirm and run <ArrowRight size={19} />
+                      </motion.button>
+                    </motion.div>
+                  )}
+
+                  {!step && done && (
+                    <motion.div className="gd-stack" variants={list} initial="hidden" animate="show">
+                      <Findings title="What was done" lines={done.outcome.done} />
+                      <Visual stage={shown} view={view} />
+                      {done.decisions.length > 0 && (
+                        <motion.section className="gd-card" variants={item}>
+                          <h3>Your decisions, and why</h3>
+                          {done.decisions.map((d) => (
+                            <details key={d.prompt}>
+                              <summary>{d.prompt} <b>{[d.label ?? d.chosen].flat().join(", ") || "none"}</b></summary>
+                              <p>{d.why}</p>
+                            </details>
+                          ))}
+                        </motion.section>
+                      )}
+                      {view.quiz[shown] && results.length === 0
+                        ? <p className="gd-hint">You have answered this stage's question.</p>
+                        : done.outcome.quiz.map((q) => <QuizCard key={q.question} quiz={q} onAnswer={answer} />)}
+                      <div className="gd-actions">
+                        <button type="button" className="gd-secondary" onClick={redo}><RotateCcw size={16} /> Redo from here</button>
+                        <motion.button type="button" className="gd-primary" onClick={() => display(view, next)} whileHover={{ scale: 1.04 }}>
+                          {next ? `Next: ${THEMES[next].label}` : "See your results"} <ArrowRight size={18} />
+                        </motion.button>
+                      </div>
+                    </motion.div>
+                  )}
+                </div>
+              )}
+            </motion.div>
+          </AnimatePresence>
+        </main>
+        <AnimatePresence>{busy && <Loader text={busy} />}</AnimatePresence>
+      </div>
+    </MotionConfig>
+  );
+};
+
+export default GuidePage;

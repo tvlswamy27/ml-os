@@ -10,6 +10,7 @@ from mlos.cli.commands.benchmark import BenchmarkCommand
 from mlos.cli.commands.doctor import DoctorCommand
 from mlos.cli.commands.experiments_cmd import ExperimentsCommand
 from mlos.cli.commands.feature import FeatureCommand
+from mlos.cli.commands.guide import GuideCommand
 from mlos.cli.commands.init import InitCommand
 from mlos.cli.commands.knowledge import KnowledgeCommand
 from mlos.cli.commands.learn import LearnCommand
@@ -25,6 +26,7 @@ from mlos.cli.commands.ui import UICommand
 
 # Explicit command registry for initial release
 COMMANDS = [
+    GuideCommand(),
     InitCommand(),
     AnalyzeCommand(),
     RunCommand(),

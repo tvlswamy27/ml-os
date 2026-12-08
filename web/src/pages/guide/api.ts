@@ -1,0 +1,57 @@
+import { apiClient } from "../../services/apiClient";
+
+export interface Option { value: string; label: string }
+export interface Decision {
+  key: string;
+  prompt: string;
+  why: string;
+  options: Option[];
+  recommended: string | string[];
+  multiple: boolean;
+}
+export interface Quiz { question: string; options: string[]; answer: number; explanation: string }
+export interface Done {
+  title: string;
+  findings: string[];
+  decisions: { prompt: string; why: string; chosen: string | string[]; recommended: string | string[]; label?: string | string[] }[];
+  outcome: { done: string[]; quiz: Quiz[]; interview: [string, string][] };
+}
+export interface ProjectView {
+  id: string;
+  name: string;
+  stages: { key: string; done: boolean }[];
+  current: string | null;
+  step: { key: string; title: string; goal: string; findings: string[]; decisions: Decision[]; learn: string } | null;
+  history: Record<string, Done>;
+  quiz: Record<string, boolean[]>;
+  scores: { name: string; score: number; chosen: boolean }[];
+  metric: string | null;
+  metrics: Record<string, number>;
+  importance: [string, number][];
+}
+export interface ProjectSummary { id: string; name: string; done: number; total: number }
+
+const base = "/api/guided";
+
+export const guideApi = {
+  list: () => apiClient.get<ProjectSummary[]>(`${base}/projects`),
+  get: (id: string) => apiClient.get<ProjectView>(`${base}/projects/${id}`),
+  sample: () => apiClient.post<ProjectView>(`${base}/sample`),
+  upload: (file: File) => {
+    const form = new FormData();
+    form.append("file", file);
+    return apiClient.upload<ProjectView>(`${base}/projects`, form);
+  },
+  submit: (id: string, stage: string, choices: Record<string, string | string[]>) =>
+    apiClient.post<ProjectView>(`${base}/projects/${id}/submit`, { stage, choices }),
+  quiz: (id: string, stage: string, results: boolean[]) =>
+    apiClient.post(`${base}/projects/${id}/quiz`, { stage, results }),
+  back: (id: string, stage: string) => apiClient.post<ProjectView>(`${base}/projects/${id}/back`, { stage }),
+  remove: (id: string) => apiClient.delete(`${base}/projects/${id}`),
+  download: (id: string, name: string) => apiClient.download(`${base}/projects/${id}/download/${name}`, name),
+  predict: (id: string, file: File) => {
+    const form = new FormData();
+    form.append("file", file);
+    return apiClient.download(`${base}/projects/${id}/predict`, "predictions.csv", form);
+  },
+};

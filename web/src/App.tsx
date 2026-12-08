@@ -20,6 +20,7 @@ import { Analyze } from "./pages/Analyze";
 import { Build } from "./pages/Build";
 import { Evaluate } from "./pages/Evaluate";
 import { Artifacts } from "./pages/Artifacts";
+import { GuidePage } from "./pages/guide/GuidePage";
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
@@ -157,6 +158,15 @@ export const App: React.FC = () => {
                 <AppShell>
                   <Artifacts />
                 </AppShell>
+              </AuthGuard>
+            }
+          />
+
+          <Route
+            path="/guide"
+            element={
+              <AuthGuard>
+                <GuidePage />
               </AuthGuard>
             }
           />

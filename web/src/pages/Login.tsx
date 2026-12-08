@@ -1,5 +1,5 @@
 import * as React from "react";
-import { useNavigate, Link } from "react-router-dom";
+import { useLocation, useNavigate, Link } from "react-router-dom";
 import { FolderDot, Lock, Mail } from "lucide-react";
 import { Card, CardHeader, CardTitle, CardContent, CardFooter, CardDescription } from "../components/Card";
 import { Button } from "../components/Button";
@@ -9,6 +9,7 @@ import { ApiRequestError } from "../services/apiClient";
 
 export const Login: React.FC = () => {
   const navigate = useNavigate();
+  const from: string = useLocation().state?.from ?? "/workspace";
   const { toast } = useToast();
   const [email, setEmail] = React.useState("engineer@mlos.org");
   const [password, setPassword] = React.useState("password");
@@ -24,7 +25,7 @@ export const Login: React.FC = () => {
     try {
       await loginMutation.mutateAsync({ email, password });
       toast("Successfully authenticated in session", "success");
-      navigate("/workspace");
+      navigate(from);
     } catch (err: any) {
       if (err instanceof ApiRequestError) {
         if (err.status === 401 || err.status === 400) {
