@@ -1,12 +1,14 @@
-# ML-OS
+# PrismPath
 
-**Machine Learning Operating System (ML-OS)** is a local-first ML engineering operating system designed around explainable, structured ML workflows. Rather than functioning as a black-box AutoML library, ML-OS acts as a cognitive engineering hub to orchestrate, optimize, and generate reproducible ML pipelines.
+The command and Python package are still called `mlos`.
+
+**PrismPath** is a local-first ML engineering operating system designed around explainable, structured ML workflows. Rather than functioning as a black-box AutoML library, PrismPath acts as a cognitive engineering hub to orchestrate, optimize, and generate reproducible ML pipelines.
 
 ---
 
 ## Architecture
 
-ML-OS coordinates operations using the following core layers:
+PrismPath coordinates operations using the following core layers:
 
 1. **ProjectMemory (Blackboard)**: The central state storage system and single source of truth (`.mlos/project_config.yaml`). It records session-by-session execution histories, planning facts, datasets, and reflection feedbacks.
 2. **MLOSEngine**: The main engine coordinating the execution lifecycle across templated subsystems.
@@ -43,7 +45,7 @@ pip install -e .
 mlos guide my_project --data churn.csv
 ```
 
-ML-OS walks through nine stages: problem, task and metric, data, test split, preparation, features,
+PrismPath walks through nine stages: problem, task and metric, data, test split, preparation, features,
 models, evaluation and recommendation. At each one it explains the idea, shows what it found,
 recommends a decision and waits for yours, then asks a question to check understanding. It finishes
 with a report and interview notes (Word), a retraining script and a model (`--predict new.csv`).

@@ -86,6 +86,7 @@ def write_documents(project, entries):
     title = project.state.get("name") or project.state["source"]
 
     report = Document()
+    report.core_properties.author = "PrismPath"
     report.add_heading(text(title), 0)
     if project.state.get("problem"):
         report.add_heading("The problem", 1)
@@ -93,6 +94,7 @@ def write_documents(project, entries):
     report.add_paragraph(text(f"Predicted column: {project.values['target']}"))
 
     notes = Document()
+    notes.core_properties.author = "PrismPath"
     notes.add_heading(text(f"Interview notes: {title}"), 0)
     notes.add_paragraph("Cover the answers, say yours out loud, then compare. Use your own words in an interview.")
 

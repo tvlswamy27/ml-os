@@ -31,7 +31,7 @@ export const MarketingShell: React.FC<MarketingShellProps> = ({ children }) => {
         <Link to="/" className="flex items-center space-x-2">
           <FolderDot className="h-5 w-5 text-primary" />
           <span className="font-bold tracking-tight text-sm">
-            ML<span className="text-primary font-mono font-normal">-OS</span>
+            Prism<span className="text-primary">Path</span>
           </span>
         </Link>
 
@@ -111,7 +111,7 @@ export const MarketingShell: React.FC<MarketingShellProps> = ({ children }) => {
           <div className="flex items-center space-x-2">
             <FolderDot className="h-4 w-4 text-primary" />
             <span className="text-xs font-semibold">
-              ML-OS <span className="text-muted-foreground font-normal">© 2026</span>
+              PrismPath <span className="text-muted-foreground font-normal">© 2026</span>
             </span>
           </div>
           <p className="text-[10px] text-muted-foreground font-mono">

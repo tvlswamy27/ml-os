@@ -12,11 +12,11 @@ class EmailService:
         self.use_tls = os.environ.get("SMTP_TLS", "true").lower() == "true"
 
     def send_password_reset(self, to_email: str, reset_link: str) -> bool:
-        subject = "Reset your ML-OS Password"
+        subject = "Reset your PrismPath Password"
         body = f"""
         Hello,
         
-        You requested to reset your ML-OS password.
+        You requested to reset your PrismPath password.
         Click the link below to set a new password:
         
         {reset_link}

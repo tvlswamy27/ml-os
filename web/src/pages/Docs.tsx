@@ -24,7 +24,7 @@ print("Accuracy:", project.metrics())`;
           Developer Documentation
         </h1>
         <p className="text-xs text-muted-foreground max-w-md mx-auto leading-relaxed">
-          Learn how to integrate ML-OS SDK inside your automated model training pipelines and scripts.
+          Learn how to integrate PrismPath SDK inside your automated model training pipelines and scripts.
         </p>
       </div>
 

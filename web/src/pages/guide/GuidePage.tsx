@@ -62,7 +62,7 @@ const Home: React.FC<{
 }> = ({ projects, onOpen, onSample, onUpload, onDelete }) => (
   <motion.div className="gd-home" variants={list} initial="hidden" animate="show">
     <motion.h1 variants={item}>Solve a real data science problem.<br /><span>Understand every step.</span></motion.h1>
-    <motion.p variants={item}>Nine guided stages. You make the decisions, ML-OS explains them, and you finish ready to talk about your project.</motion.p>
+    <motion.p variants={item}>Nine guided stages. You make the decisions, PrismPath explains them, and you finish ready to talk about your project.</motion.p>
     <motion.div className="gd-journey" variants={list}>
       {KEYS.map((key) => {
         const t = THEMES[key];
@@ -241,7 +241,7 @@ export const GuidePage: React.FC = () => {
       <div className="gd-root" style={themeStyle(view ? theme : THEMES.problem)}>
         <div className="gd-blobs" aria-hidden><i /><i /><i /></div>
         <header className="gd-header">
-          <button type="button" className="gd-logo" onClick={home}><span>ML</span> OS Guide</button>
+          <button type="button" className="gd-logo" onClick={home}><span>Prism</span>Path</button>
           {view && <em>{view.name}</em>}
           <button type="button" className="gd-logout"
             onClick={() => logoutMutation.mutate(undefined, { onSuccess: () => navigate("/login") })}>

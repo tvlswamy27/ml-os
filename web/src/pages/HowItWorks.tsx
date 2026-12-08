@@ -33,7 +33,7 @@ export const HowItWorks: React.FC = () => {
     <div className="py-16 px-6 max-w-3xl mx-auto space-y-12 select-none">
       <div className="text-center space-y-3">
         <h1 className="text-3xl font-bold tracking-tight text-foreground font-sans">
-          How ML-OS Operates
+          How PrismPath Operates
         </h1>
         <p className="text-xs text-muted-foreground max-w-md mx-auto leading-relaxed">
           Explore the unidirectional transition cycle from raw dataset to explainable, production-ready estimator.

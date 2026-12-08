@@ -24,7 +24,7 @@ async function safeFetch(input: RequestInfo | URL, init?: RequestInit): Promise<
     if (err instanceof TypeError && err.message === 'Failed to fetch') {
       throw new ApiRequestError(0, {
         code: 'NETWORK_ERROR',
-        message: "ML-OS couldn't connect to the workspace server. Please make sure the server is running and try again.",
+        message: "PrismPath couldn't connect to the server. Please make sure the server is running and try again.",
       });
     }
     throw err;

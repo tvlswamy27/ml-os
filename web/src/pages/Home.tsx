@@ -44,7 +44,7 @@ export const Home: React.FC = () => {
       <div className="gd-root gd-landing" style={themeStyle(THEMES.problem)}>
         <div className="gd-blobs" aria-hidden><i /><i /><i /></div>
         <header className="gd-header">
-          <Link to="/" className="gd-logo"><span>ML</span> OS Guide</Link>
+          <Link to="/" className="gd-logo"><span>Prism</span>Path</Link>
           <nav>
             <a href="#stage-1">How it works</a>
             <Link to="/login">Sign in</Link>
@@ -54,7 +54,7 @@ export const Home: React.FC = () => {
         <main>
           <motion.div className="gd-home" variants={list} initial="hidden" animate="show">
             <motion.h1 variants={item}>Solve a real data science problem.<br /><span>Understand every step.</span></motion.h1>
-            <motion.p variants={item}>Bring a CSV and a question. ML-OS takes you through nine stages, explains each one, and leaves the decisions to you.</motion.p>
+            <motion.p variants={item}>Bring a CSV and a question. PrismPath takes you through nine stages, explains each one, and leaves the decisions to you.</motion.p>
             <motion.div variants={item}><Start /></motion.div>
             <motion.div className="gd-journey" variants={list}>
               {STAGES.map(({ key }, i) => {
@@ -85,7 +85,7 @@ export const Home: React.FC = () => {
                     <small>Stage {i + 1}</small>
                     <h3>{s.title}</h3>
                     <dl>
-                      <dt>ML-OS</dt><dd>{s.does}</dd>
+                      <dt>PrismPath</dt><dd>{s.does}</dd>
                       <dt>You decide</dt><dd>{s.decide}</dd>
                     </dl>
                   </div>

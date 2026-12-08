@@ -1,4 +1,4 @@
-# ML-OS handoff (written 2026-12-08)
+# PrismPath (formerly ML-OS) handoff (written 2026-12-08)
 
 ## The project
 - Location: `Desktop\Fun\ml-os`. Python ML engine and CLI (`mlos`), FastAPI backend with accounts, React web app, plus a legacy Flask UI.

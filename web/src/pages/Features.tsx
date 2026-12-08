@@ -23,19 +23,19 @@ export const Features: React.FC = () => {
           <div className="bg-card border border-border rounded-xl p-8 space-y-4 shadow-sm">
             <h3 className="text-xl font-bold text-foreground">Dataset Understanding</h3>
             <p className="text-muted-foreground leading-relaxed">
-              ML-OS instantly inspects your dataset structure, identifying memory footprint, feature distributions, and potential data issues before they become problems.
+              PrismPath instantly inspects your dataset structure, identifying memory footprint, feature distributions, and potential data issues before they become problems.
             </p>
           </div>
           <div className="bg-card border border-border rounded-xl p-8 space-y-4 shadow-sm">
             <h3 className="text-xl font-bold text-foreground">Intelligent Recommendations</h3>
             <p className="text-muted-foreground leading-relaxed">
-              From missing value imputation strategies to candidate model selection, ML-OS analyzes the data and provides explicit recommendations with justifications.
+              From missing value imputation strategies to candidate model selection, PrismPath analyzes the data and provides explicit recommendations with justifications.
             </p>
           </div>
           <div className="bg-card border border-border rounded-xl p-8 space-y-4 shadow-sm">
             <h3 className="text-xl font-bold text-foreground">Model Building & Evaluation</h3>
             <p className="text-muted-foreground leading-relaxed">
-              Train multiple models simultaneously. ML-OS tracks performance, compares candidates, and highlights the best performing model.
+              Train multiple models simultaneously. PrismPath tracks performance, compares candidates, and highlights the best performing model.
             </p>
           </div>
           <div className="bg-card border border-border rounded-xl p-8 space-y-4 shadow-sm">

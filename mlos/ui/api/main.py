@@ -10,7 +10,7 @@ from .routers import auth, guided
 
 # Create FastAPI application
 app = FastAPI(
-    title="ML-OS Platform API Engine",
+    title="PrismPath API",
     description="Intelligent Machine Learning Operating System platform layers.",
     version="3.6.0"
 )

@@ -13,27 +13,27 @@ export const About: React.FC = () => {
         </div>
         <div className="space-y-6">
           <h1 className="text-4xl md:text-5xl font-bold tracking-tight text-foreground font-sans">
-            About ML-OS
+            About PrismPath
           </h1>
           <p className="text-2xl text-foreground font-medium max-w-2xl mx-auto leading-relaxed border-l-4 border-primary pl-6 text-left">
-            "ML-OS is a machine learning copilot that helps users understand their data, recommends suitable approaches, and guides them through building and evaluating models while keeping the final decisions in the user's hands."
+            "PrismPath is a machine learning copilot that helps users understand their data, recommends suitable approaches, and guides them through building and evaluating models while keeping the final decisions in the user's hands."
           </p>
         </div>
       </section>
 
       <div className="max-w-3xl mx-auto px-6 w-full space-y-12 mt-24 text-lg text-muted-foreground leading-relaxed">
         <p>
-          We built ML-OS because we believe machine learning should be accessible, transparent, and guided. Too many platforms behave like black boxes that take your data and output a model without explaining how or why.
+          We built PrismPath because we believe machine learning should be accessible, transparent, and guided. Too many platforms behave like black boxes that take your data and output a model without explaining how or why.
         </p>
         <p>
-          ML-OS flips that paradigm. Our core philosophy is simple:
+          PrismPath flips that paradigm. Our core philosophy is simple:
         </p>
         <div className="bg-card border border-border rounded-xl p-8 text-center shadow-sm space-y-4">
-          <h2 className="text-3xl font-bold text-primary">ML-OS recommends.</h2>
+          <h2 className="text-3xl font-bold text-primary">PrismPath recommends.</h2>
           <h2 className="text-3xl font-bold text-foreground">You decide.</h2>
         </div>
         <p>
-          At every step of the machine learning lifecycle—from handling missing data to selecting the final deployment artifact—ML-OS analyzes the context, provides intelligent recommendations, and waits for your approval. You are always in the driver's seat.
+          At every step of the machine learning lifecycle—from handling missing data to selecting the final deployment artifact—PrismPath analyzes the context, provides intelligent recommendations, and waits for your approval. You are always in the driver's seat.
         </p>
       </div>
 

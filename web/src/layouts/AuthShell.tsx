@@ -11,7 +11,7 @@ export const AuthShell: React.FC<{ children: React.ReactNode }> = ({ children })
     <div className="gd-root gd-auth" style={themeStyle(THEMES.problem)}>
       <div className="gd-blobs" aria-hidden><i /><i /><i /></div>
       <header className="gd-header">
-        <Link to="/" className="gd-logo"><span>ML</span> OS Guide</Link>
+        <Link to="/" className="gd-logo"><span>Prism</span>Path</Link>
         <Link to="/" className="gd-home-link"><ArrowLeft size={16} /> Home</Link>
       </header>
       <main>
