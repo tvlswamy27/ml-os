@@ -1,6 +1,6 @@
 import * as React from "react";
 import { useNavigate } from "react-router-dom";
-import { Terminal, BarChart2 } from "lucide-react";
+import { Terminal, Database, ArrowRight, BarChart2, Package } from "lucide-react";
 import { useProjectStore } from "../store/projectStore";
 import { useProjectDetails, useProjectExperiments } from "../hooks/useProjects";
 import { MetricCard } from "../components/MetricCard";
@@ -69,6 +69,36 @@ export const Dashboard: React.FC = () => {
     );
   }
 
+  const hasDataset = Boolean(details?.dataset?.path);
+
+  // EMPTY STATE: If no dataset is configured, show prominent onboarding.
+  if (!hasDataset) {
+    return (
+      <div className="flex flex-col items-center justify-center py-20 px-4 text-center max-w-2xl mx-auto space-y-6">
+        <div className="p-4 bg-primary/10 rounded-full text-primary border border-primary/20">
+          <Database className="w-10 h-10" />
+        </div>
+        <h1 className="text-3xl font-bold tracking-tight text-foreground">
+          Welcome to {details.project_name}
+        </h1>
+        <p className="text-lg text-muted-foreground leading-relaxed">
+          Your ML-OS project is ready. To get started, configure your dataset source and target prediction variable. We will automatically analyze your data and recommend the best path forward.
+        </p>
+        {userCanOperate && (
+          <Button
+            size="lg"
+            variant="primary"
+            className="mt-4 px-8 py-6 text-lg shadow-sm hover:shadow-md transition-all group"
+            onClick={() => navigate("/workspace/dataset")}
+          >
+            Configure Dataset
+            <ArrowRight className="w-5 h-5 ml-2 group-hover:translate-x-1 transition-transform" />
+          </Button>
+        )}
+      </div>
+    );
+  }
+
   // Find latest successful experiment metric if not available from details directly
   let f1Metric = details.metrics?.f1_score !== undefined ? details.metrics.f1_score.toFixed(4) : "Unavailable";
   let accuracyMetric = details.metrics?.accuracy !== undefined ? details.metrics.accuracy.toFixed(4) : "Unavailable";
@@ -97,7 +127,7 @@ export const Dashboard: React.FC = () => {
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-border pb-4">
         <div>
           <h1 className="text-xl font-bold tracking-tight text-foreground font-sans">
-            Engineering Dashboard — {details.project_name}
+            Project Overview — {details.project_name}
           </h1>
           <p className="text-xs text-muted-foreground">
             Overview of the current ML-OS active project workspace.
@@ -110,19 +140,29 @@ export const Dashboard: React.FC = () => {
                 variant="outline"
                 size="sm"
                 className="text-xs"
-                onClick={() => navigate("/workspace/analyze")}
+                onClick={() => navigate("/workspace/dataset")}
+              >
+                <Database className="h-4 w-4 mr-1.5" />
+                Data
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                className="text-xs"
+                onClick={() => navigate("/workspace/evaluate")}
               >
                 <BarChart2 className="h-4 w-4 mr-1.5" />
-                Analyze Dataset
+                Evaluate
               </Button>
               <Button
                 variant="primary"
                 size="sm"
-                className="text-xs"
-                onClick={() => navigate("/workspace/run")}
+                className="text-xs group"
+                onClick={() => navigate("/workspace/build")}
               >
                 <Terminal className="h-4 w-4 mr-1.5" />
-                Run ML Pipeline
+                Build Models
+                <ArrowRight className="w-3 h-3 ml-1 group-hover:translate-x-1 transition-transform" />
               </Button>
             </>
           )}
@@ -170,9 +210,9 @@ export const Dashboard: React.FC = () => {
           {/* Recent Runs Table */}
           <Card>
             <CardHeader className="pb-3 border-b border-border/10 flex flex-row items-center justify-between">
-              <CardTitle className="text-sm font-semibold tracking-tight text-foreground">Recent Experiments</CardTitle>
+              <CardTitle className="text-sm font-semibold tracking-tight text-foreground">Recent Training Runs</CardTitle>
               {experiments && experiments.length > 0 && (
-                <Button variant="outline" size="sm" className="h-7 text-[10px]" onClick={() => navigate("/workspace/experiments")}>
+                <Button variant="outline" size="sm" className="h-7 text-[10px]" onClick={() => navigate("/workspace/evaluate")}>
                   View All
                 </Button>
               )}
@@ -183,10 +223,11 @@ export const Dashboard: React.FC = () => {
               ) : expError ? (
                 <div className="p-6 text-center text-xs text-destructive">Failed to load experiments.</div>
               ) : !experiments || experiments.length === 0 ? (
-                <div className="p-6 text-center text-xs text-muted-foreground select-none">
-                  <p>No experiments have been recorded yet.</p>
+                <div className="p-6 text-center text-xs text-muted-foreground select-none flex flex-col items-center">
+                  <Package className="w-8 h-8 mb-2 opacity-50" />
+                  <p>No models have been trained yet.</p>
                   <p className="text-[10px] text-muted-foreground/60 mt-1">
-                    Run the ML pipeline to generate historical experiment logs.
+                    Continue to the Build stage to train candidate estimators.
                   </p>
                 </div>
               ) : (

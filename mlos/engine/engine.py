@@ -922,6 +922,9 @@ class MLOSEngine:
             self.project_memory,
         )
 
+        self.project_memory.decisions = decisions
+        self.project_memory.recommendations = recommendations
+
         return AnalysisReport(
             dataset=dataset,
             decisions=decisions,

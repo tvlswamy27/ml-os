@@ -33,6 +33,9 @@ class EncodingDecision(BaseStrategy):
         active_rule = self.get_active_rule(context, "encoding")
 
         for column in dataset.categorical_columns:
+            if column == dataset.target:
+                continue
+
             unique_count = dataset.unique_values.get(column)
 
             if unique_count is None:

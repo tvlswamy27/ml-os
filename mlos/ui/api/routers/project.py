@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException, status, Request, Response
+from fastapi import APIRouter, Depends, HTTPException, status, Request, Response, UploadFile, File
 from fastapi.responses import StreamingResponse, FileResponse
 from sqlalchemy.orm import Session
 from datetime import datetime
@@ -335,6 +335,63 @@ def get_project_details(project_id: int, current_user: models.User = Depends(get
     }
 
 
+from pydantic import BaseModel
+
+class SuggestNameRequest(BaseModel):
+    problem_statement: str
+
+@router.post("/projects/suggest-name")
+def suggest_project_name(request: SuggestNameRequest):
+    import os
+    from mlos.intelligence.intelligence_service import IntelligenceService
+    from mlos.intelligence.config import ProviderConfig
+    from mlos.intelligence.schemas.llm_request import LLMRequest
+    
+    # Simple heuristic fallback if no OpenAI key is set, to avoid crashing the user experience
+    api_key = os.getenv("OPENAI_API_KEY")
+    if api_key:
+        config = ProviderConfig(provider="openai", model="gpt-4o-mini", api_key=api_key)
+        service = IntelligenceService(default_config=config)
+        llm_request = LLMRequest(
+            system_prompt="You are an expert AI assistant helping developers start machine learning projects. Your task is to generate a concise, professional project name (2 to 5 words) based on the user's problem statement. Only output the project name, nothing else. Do not use quotes.",
+            user_prompt=f"Problem Statement: {request.problem_statement}\n\nProject Name:",
+        )
+        try:
+            response = service.execute(llm_request)
+            suggested_name = response.raw_response.strip().strip('"').strip("'")
+            return {"suggested_name": suggested_name}
+        except Exception:
+            pass # Fall back to heuristic
+            
+    # Heuristic fallback
+    words = request.problem_statement.split()
+    stop_words = {"i", "want", "to", "their", "the", "a", "an", "so", "can", "for", "in", "of", "and", "or", "is", "are", "it", "with", "this", "that"}
+    filtered = [w for w in words if w.lower() not in stop_words]
+    suggested_name = " ".join(filtered[:4]).title()
+    return {"suggested_name": suggested_name}
+
+
+@router.post("/projects/{project_id}/dataset/upload")
+async def upload_dataset(project_id: int, file: UploadFile = File(...), current_user: models.User = Depends(get_current_user), db: Session = Depends(get_db)):
+    project = require_project_role(project_id, current_user.id, db, ["admin", "member"])
+    
+    project_root = Path(project.project_path)
+    
+    import shutil
+    
+    filename = file.filename
+    if not filename:
+        filename = "dataset.csv"
+        
+    safe_filename = filename.replace("/", "").replace("\\", "")
+    dest_path = project_root / safe_filename
+    
+    with open(dest_path, "wb") as buffer:
+        shutil.copyfileobj(file.file, buffer)
+        
+    return {"dataset_path": safe_filename}
+
+
 @router.post("/projects/{project_id}/analyze")
 def analyze_project_dataset(project_id: int, data: Dict[str, Any], current_user: models.User = Depends(get_current_user), db: Session = Depends(get_db)):
     project = require_project_role(project_id, current_user.id, db, ["admin", "member"])
@@ -397,10 +454,14 @@ def analyze_project_dataset(project_id: int, data: Dict[str, Any], current_user:
         
     memory = reconstruct_project_memory(project_root)
     if not memory:
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail={"code": "INTERNAL_ERROR", "message": "Failed to load project config memory."}
+        from mlos.domain.services.project_memory_service import ProjectMemoryService
+        memory_service = ProjectMemoryService()
+        memory = memory_service.create(
+            project_name=project.project_name,
+            project_goal="",
         )
+        memory.current_stage = "dataset"
+        update_project_config_from_memory(project_root, memory)
         
     # Trigger MLOSEngine run_analysis
     engine = MLOSEngine()
@@ -471,6 +532,22 @@ def run_project_pipeline(project_id: int, data: Dict[str, Any], current_user: mo
             detail={"code": "DATASET_NOT_FOUND", "message": f"Dataset file does not exist at: {path_resolved}"}
         )
         
+    # Wait for cancel_requested runs to terminate to handle race conditions
+    cancel_requested_runs = []
+    with active_runs_lock:
+        cancel_requested_runs = [
+            rid for rid, info in active_runs.items()
+            if info.get("status") == "cancel_requested"
+        ]
+        
+    if cancel_requested_runs:
+        import time
+        for _ in range(50):  # Wait up to 5 seconds
+            with active_runs_lock:
+                if active_runs[cancel_requested_runs[0]]["status"] != "cancel_requested":
+                    break
+            time.sleep(0.1)
+
     # Check if run is already active
     with active_runs_lock:
         active_running = [

@@ -1,5 +1,5 @@
 import * as React from "react";
-import { useNavigate, Link } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { FolderDot, Mail } from "lucide-react";
 import { Card, CardHeader, CardTitle, CardContent, CardFooter, CardDescription } from "../components/Card";
 import { Button } from "../components/Button";
@@ -7,25 +7,38 @@ import { Input } from "../components/Input";
 import { useToast } from "../hooks";
 
 export const ForgotPassword: React.FC = () => {
-  const navigate = useNavigate();
   const { toast } = useToast();
   const [email, setEmail] = React.useState("");
   const [isLoading, setIsLoading] = React.useState(false);
+  const [isSuccess, setIsSuccess] = React.useState(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!email) {
       toast("Please enter your email address", "error");
       return;
     }
 
-    setIsLoading(true);
-    // Simulate reset email
-    setTimeout(() => {
+    try {
+      setIsLoading(true);
+      const res = await fetch("/api/auth/forgot-password", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email }),
+      });
+
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.detail || "Failed to send reset link");
+      }
+
+      setIsSuccess(true);
+      toast(data.message, "success");
+    } catch (error: any) {
+      toast(error.message, "error");
+    } finally {
       setIsLoading(false);
-      toast("Password reset instructions dispatched", "success");
-      navigate("/login");
-    }, 800);
+    }
   };
 
   return (
@@ -63,8 +76,8 @@ export const ForgotPassword: React.FC = () => {
           </CardContent>
 
           <CardFooter className="flex flex-col space-y-3 pt-2">
-            <Button type="submit" disabled={isLoading} className="w-full text-xs h-9">
-              {isLoading ? "Sending instructions..." : "Send Reset Code"}
+            <Button type="submit" className="w-full text-xs h-9" disabled={isLoading || isSuccess}>
+              {isLoading ? "Sending..." : isSuccess ? "Sent" : "Send Reset Code"}
             </Button>
             <div className="text-[11px] text-muted-foreground text-center">
               Remember credentials?{" "}

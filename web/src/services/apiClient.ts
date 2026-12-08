@@ -17,6 +17,20 @@ export class ApiRequestError extends Error {
   }
 }
 
+async function safeFetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
+  try {
+    return await fetch(input, init);
+  } catch (err: any) {
+    if (err instanceof TypeError && err.message === 'Failed to fetch') {
+      throw new ApiRequestError(0, {
+        code: 'NETWORK_ERROR',
+        message: "ML-OS couldn't connect to the workspace server. Please make sure the server is running and try again.",
+      });
+    }
+    throw err;
+  }
+}
+
 async function handleResponse<T>(response: Response): Promise<T> {
   if (!response.ok) {
     let errorPayload: any = {};
@@ -55,7 +69,7 @@ async function handleResponse<T>(response: Response): Promise<T> {
 
 export const apiClient = {
   get: async <T>(url: string): Promise<T> => {
-    const response = await fetch(`${BASE_URL}${url}`, {
+    const response = await safeFetch(`${BASE_URL}${url}`, {
       method: 'GET',
       headers: {
         'Content-Type': 'application/json',
@@ -66,7 +80,7 @@ export const apiClient = {
   },
 
   post: async <T>(url: string, body?: any): Promise<T> => {
-    const response = await fetch(`${BASE_URL}${url}`, {
+    const response = await safeFetch(`${BASE_URL}${url}`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -78,7 +92,7 @@ export const apiClient = {
   },
 
   patch: async <T>(url: string, body?: any): Promise<T> => {
-    const response = await fetch(`${BASE_URL}${url}`, {
+    const response = await safeFetch(`${BASE_URL}${url}`, {
       method: 'PATCH',
       headers: {
         'Content-Type': 'application/json',
@@ -90,7 +104,7 @@ export const apiClient = {
   },
 
   delete: async <T>(url: string): Promise<T> => {
-    const response = await fetch(`${BASE_URL}${url}`, {
+    const response = await safeFetch(`${BASE_URL}${url}`, {
       method: 'DELETE',
       headers: {
         'Content-Type': 'application/json',
@@ -100,8 +114,17 @@ export const apiClient = {
     return handleResponse<T>(response);
   },
 
+  upload: async <T>(url: string, formData: FormData): Promise<T> => {
+    const response = await safeFetch(`${BASE_URL}${url}`, {
+      method: 'POST',
+      body: formData,
+      credentials: 'include',
+    });
+    return handleResponse<T>(response);
+  },
+
   download: async (url: string, filename: string): Promise<void> => {
-    const response = await fetch(`${BASE_URL}${url}`, {
+    const response = await safeFetch(`${BASE_URL}${url}`, {
       method: 'GET',
       credentials: 'include',
     });

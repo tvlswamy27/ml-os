@@ -27,9 +27,13 @@ export const Login: React.FC = () => {
       navigate("/workspace");
     } catch (err: any) {
       if (err instanceof ApiRequestError) {
-        toast(err.message, "error");
+        if (err.status === 401 || err.status === 400) {
+          toast("Incorrect email or password. Please try again.", "error");
+        } else {
+          toast(err.message, "error");
+        }
       } else {
-        toast(err.message || "Failed to authenticate", "error");
+        toast("Something went wrong. Please try again.", "error");
       }
     }
   };

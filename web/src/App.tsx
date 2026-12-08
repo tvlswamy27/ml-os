@@ -8,18 +8,18 @@ import { AuthGuard } from "./components/AuthGuard";
 // Page Views
 import { Home } from "./pages/Home";
 import { Features } from "./pages/Features";
-import { HowItWorks } from "./pages/HowItWorks";
-import { Docs } from "./pages/Docs";
-import { Pricing } from "./pages/Pricing";
+
 import { About } from "./pages/About";
 import { Login } from "./pages/Login";
 import { Signup } from "./pages/Signup";
 import { ForgotPassword } from "./pages/ForgotPassword";
-import { Dashboard } from "./pages/Dashboard";
+import { ResetPassword } from "./pages/ResetPassword";
+import { ProjectSelection } from "./pages/ProjectSelection";
+import { Dataset } from "./pages/Dataset";
 import { Analyze } from "./pages/Analyze";
-import { Run } from "./pages/Run";
-import { Experiments } from "./pages/Experiments";
-import { WorkspaceSettings } from "./pages/WorkspaceSettings";
+import { Build } from "./pages/Build";
+import { Evaluate } from "./pages/Evaluate";
+import { Artifacts } from "./pages/Artifacts";
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
@@ -55,30 +55,7 @@ export const App: React.FC = () => {
               </MarketingShell>
             }
           />
-          <Route
-            path="/how-it-works"
-            element={
-              <MarketingShell>
-                <HowItWorks />
-              </MarketingShell>
-            }
-          />
-          <Route
-            path="/docs"
-            element={
-              <MarketingShell>
-                <Docs />
-              </MarketingShell>
-            }
-          />
-          <Route
-            path="/pricing"
-            element={
-              <MarketingShell>
-                <Pricing />
-              </MarketingShell>
-            }
-          />
+          <Route path="/how-it-works" element={<Navigate to="/#stage-1" replace />} />
           <Route
             path="/about"
             element={
@@ -113,6 +90,14 @@ export const App: React.FC = () => {
               </MarketingShell>
             }
           />
+          <Route
+            path="/reset-password"
+            element={
+              <MarketingShell>
+                <ResetPassword />
+              </MarketingShell>
+            }
+          />
 
           {/* Authenticated Workspace App Layouts */}
           <Route
@@ -120,7 +105,17 @@ export const App: React.FC = () => {
             element={
               <AuthGuard>
                 <AppShell>
-                  <Dashboard />
+                  <ProjectSelection />
+                </AppShell>
+              </AuthGuard>
+            }
+          />
+          <Route
+            path="/workspace/dataset"
+            element={
+              <AuthGuard>
+                <AppShell>
+                  <Dataset />
                 </AppShell>
               </AuthGuard>
             }
@@ -136,31 +131,31 @@ export const App: React.FC = () => {
             }
           />
           <Route
-            path="/workspace/run"
+            path="/workspace/build"
             element={
               <AuthGuard>
                 <AppShell>
-                  <Run />
+                  <Build />
                 </AppShell>
               </AuthGuard>
             }
           />
           <Route
-            path="/workspace/experiments"
+            path="/workspace/evaluate"
             element={
               <AuthGuard>
                 <AppShell>
-                  <Experiments />
+                  <Evaluate />
                 </AppShell>
               </AuthGuard>
             }
           />
           <Route
-            path="/workspace/settings"
+            path="/workspace/artifacts"
             element={
               <AuthGuard>
                 <AppShell>
-                  <WorkspaceSettings />
+                  <Artifacts />
                 </AppShell>
               </AuthGuard>
             }

@@ -38,9 +38,13 @@ export const Signup: React.FC = () => {
       navigate("/workspace");
     } catch (err: any) {
       if (err instanceof ApiRequestError) {
-        toast(err.message, "error");
+        if (err.status === 400 || err.status === 409) {
+          toast(err.message || "Unable to create your account right now. Please try again.", "error");
+        } else {
+          toast(err.message, "error");
+        }
       } else {
-        toast(err.message || "Failed to create account", "error");
+        toast("Unable to create your account right now. Please try again.", "error");
       }
     }
   };
