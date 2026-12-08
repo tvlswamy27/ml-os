@@ -29,6 +29,11 @@ All committed on branch `web-redesign` (nothing pushed):
 - Browser run with the dataset passed: upload, nine stages, quizzes, six downloads, scoring new rows, reopen, redo, mobile width. Result: linear model, test recall 75%, precision 50%, ROC AUC 0.85.
 - Full suite: 276 of 282 passed. The 6 failures (a since-corrected test, and 5 because the test copy lacked `playground/`) all passed on rerun. Copy `playground/` too when testing.
 
+## Added later on 2026-12-08
+- Title and problem asked before stage 1; report and interview notes are Word files.
+- Home and sign-in pages use the guide theme; sign-in lands on `/guide`; `/workspace` redirects there.
+- Only the guided tests were rerun (11 passed), not the full suite. Needs `python-docx` installed.
+
 ## Pending
 1. Owner to try the page and give feedback on wording, pace, colours and explanation depth. Start a NEW project (ones begun earlier keep the old decisions).
 2. Left uncommitted on purpose: `churn-prediction/`, `customer-churn-prediction/`, `.gemini/test_cache_service/`.
@@ -43,4 +48,4 @@ All committed on branch `web-redesign` (nothing pushed):
 - `POST /api/projects/suggest-name` needs no login (spends the OpenAI key if set).
 - Old project API lets signed-in users point at arbitrary server folders; run status is not checked against the project.
 - Old exported pipeline differs from the winning model, leaks data, and saves the model without preprocessing; `deployment.zip` is fake.
-- Unused pages (Dashboard, Run, Experiments, WorkspaceSettings), old engine and Flask UI still present.
+- Old workspace web pages are deleted, but their backend API remains (see the two items above). Old engine, Flask UI and unlinked web pages (Features, About, HowItWorks, Pricing, Docs) still present.

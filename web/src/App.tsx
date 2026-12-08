@@ -2,7 +2,6 @@ import * as React from "react";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { ToastProvider } from "./components/Toast";
 import { MarketingShell } from "./layouts/MarketingShell";
-import { AppShell } from "./layouts/AppShell";
 import { AuthShell } from "./layouts/AuthShell";
 import { AuthGuard } from "./components/AuthGuard";
 
@@ -15,12 +14,6 @@ import { Login } from "./pages/Login";
 import { Signup } from "./pages/Signup";
 import { ForgotPassword } from "./pages/ForgotPassword";
 import { ResetPassword } from "./pages/ResetPassword";
-import { ProjectSelection } from "./pages/ProjectSelection";
-import { Dataset } from "./pages/Dataset";
-import { Analyze } from "./pages/Analyze";
-import { Build } from "./pages/Build";
-import { Evaluate } from "./pages/Evaluate";
-import { Artifacts } from "./pages/Artifacts";
 import { GuidePage } from "./pages/guide/GuidePage";
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -99,67 +92,8 @@ export const App: React.FC = () => {
             }
           />
 
-          {/* Authenticated Workspace App Layouts */}
-          <Route
-            path="/workspace"
-            element={
-              <AuthGuard>
-                <AppShell>
-                  <ProjectSelection />
-                </AppShell>
-              </AuthGuard>
-            }
-          />
-          <Route
-            path="/workspace/dataset"
-            element={
-              <AuthGuard>
-                <AppShell>
-                  <Dataset />
-                </AppShell>
-              </AuthGuard>
-            }
-          />
-          <Route
-            path="/workspace/analyze"
-            element={
-              <AuthGuard>
-                <AppShell>
-                  <Analyze />
-                </AppShell>
-              </AuthGuard>
-            }
-          />
-          <Route
-            path="/workspace/build"
-            element={
-              <AuthGuard>
-                <AppShell>
-                  <Build />
-                </AppShell>
-              </AuthGuard>
-            }
-          />
-          <Route
-            path="/workspace/evaluate"
-            element={
-              <AuthGuard>
-                <AppShell>
-                  <Evaluate />
-                </AppShell>
-              </AuthGuard>
-            }
-          />
-          <Route
-            path="/workspace/artifacts"
-            element={
-              <AuthGuard>
-                <AppShell>
-                  <Artifacts />
-                </AppShell>
-              </AuthGuard>
-            }
-          />
+          {/* The old workspace screens were replaced by the guide */}
+          <Route path="/workspace/*" element={<Navigate to="/guide" replace />} />
 
           <Route
             path="/guide"
