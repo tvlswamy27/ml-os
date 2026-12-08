@@ -32,7 +32,7 @@ All committed on branch `web-redesign` (nothing pushed):
 ## Added later on 2026-12-08
 - Title and problem asked before stage 1; report and interview notes are Word files.
 - Home and sign-in pages use the guide theme; sign-in lands on `/guide`; `/workspace` redirects there.
-- Only the guided tests were rerun (11 passed), not the full suite. Needs `python-docx` installed.
+- My projects button and Back/Next arrows in the guide (not yet clicked through). Needs `python-docx` installed.
 
 ## Pending
 1. Owner to try the page and give feedback on wording, pace, colours and explanation depth. Start a NEW project (ones begun earlier keep the old decisions).
@@ -44,8 +44,7 @@ All committed on branch `web-redesign` (nothing pushed):
 - CSV only (5 MB), no time-based split, no tuning, no deployment or monitoring stages.
 - Hosting for others needs HTTPS and rate limits on sign-in and training.
 
-## Open issues in the older parts (see `REDESIGN_PLAN.md`)
-- `POST /api/projects/suggest-name` needs no login (spends the OpenAI key if set).
-- Old project API lets signed-in users point at arbitrary server folders; run status is not checked against the project.
-- Old exported pipeline differs from the winning model, leaks data, and saves the model without preprocessing; `deployment.zip` is fake.
-- Old workspace web pages are deleted, but their backend API remains (see the two items above). Old engine, Flask UI and unlinked web pages (Features, About, HowItWorks, Pricing, Docs) still present.
+## Open issues in the older parts (see `REDESIGN_PLAN.md`, written before the removal)
+- Old web workspace and its project API are removed (full suite: 258 passed). The database still has the unused workspace tables.
+- Old exported pipeline (command-line engine) differs from the winning model, leaks data, and saves the model without preprocessing; `deployment.zip` is fake.
+- Old engine, Flask UI and unlinked web pages (Features, About, HowItWorks, Pricing, Docs) still present.

@@ -6,7 +6,7 @@ from fastapi.responses import FileResponse
 from pathlib import Path
 
 from .database import engine, Base
-from .routers import auth, guided, project
+from .routers import auth, guided
 
 # Create FastAPI application
 app = FastAPI(
@@ -35,7 +35,6 @@ app.add_middleware(
 
 # Include Routers
 app.include_router(auth.router)
-app.include_router(project.router)
 app.include_router(guided.router)
 
 
