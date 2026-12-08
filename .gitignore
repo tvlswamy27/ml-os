@@ -244,3 +244,8 @@ playground/regression_report*
 playground/failure_report_*
 playground/benchmark_summary_*
 release_readiness.*
+
+# Local datasets, run outputs and test caches
+/churn-prediction/
+/customer-churn-prediction/
+/.gemini/

@@ -36,7 +36,7 @@ All committed on branch `web-redesign` (nothing pushed):
 
 ## Pending
 1. Owner to try the page and give feedback on wording, pace, colours and explanation depth. Start a NEW project (ones begun earlier keep the old decisions).
-2. Left uncommitted on purpose: `churn-prediction/`, `customer-churn-prediction/`, `.gemini/test_cache_service/`.
+2. `churn-prediction/`, `customer-churn-prediction/` and `.gemini/` are local only and ignored by Git.
 
 ## Known limits
 - The step after "Features" can take about 30 seconds (model training).
