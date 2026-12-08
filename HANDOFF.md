@@ -11,11 +11,9 @@
 - Tests: copy `mlos`, `tests`, `pyproject.toml` to a temporary folder and run pytest there with `PYTHONPATH` set to it (keeps test output out of the repo). The full suite takes about 10 minutes.
 
 ## Done
-**Committed** on branch `web-redesign` (nothing pushed):
+All committed on branch `web-redesign` (nothing pushed):
 - Step-based web workflow, password reset hardening, `REDESIGN_PLAN.md` (audit).
 - Model scoring bug fix.
-
-**Not committed:**
 - Code-injection fix in the code generator.
 - Guided nine-stage flow: `mlos/guided/`, `mlos guide` CLI, `/api/guided`, web page `web/src/pages/guide/`, tests.
 - Latest session, after testing with the owner's `churn_full_dataset.csv` (3018 rows):
@@ -32,9 +30,8 @@
 - Full suite: 276 of 282 passed. The 6 failures (a since-corrected test, and 5 because the test copy lacked `playground/`) all passed on rerun. Copy `playground/` too when testing.
 
 ## Pending
-1. Restart the server so the latest Python changes load, and start a NEW project (ones begun earlier keep the old decisions).
-2. Commit (leave out `churn-prediction/`, `customer-churn-prediction/`, `.gemini/test_cache_service/`).
-3. Owner to try the page and give feedback on wording, pace, colours and explanation depth.
+1. Owner to try the page and give feedback on wording, pace, colours and explanation depth. Start a NEW project (ones begun earlier keep the old decisions).
+2. Left uncommitted on purpose: `churn-prediction/`, `customer-churn-prediction/`, `.gemini/test_cache_service/`.
 
 ## Known limits
 - The step after "Features" can take about 30 seconds (model training).
