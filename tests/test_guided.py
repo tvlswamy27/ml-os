@@ -48,7 +48,7 @@ def test_full_project(tmp_path, kind):
     better = values["metrics"][values["metric"]]
     baseline = values["scores"]["baseline"][0]
     assert better < baseline if kind == "regression" else better > baseline
-    for name in ("report.md", "interview_notes.md", "model.joblib"):
+    for name in ("report.docx", "interview_notes.docx", "model.joblib"):
         assert (folder / "export" / name).exists()
 
     # The saved model works on raw rows and reproduces the reported test score.

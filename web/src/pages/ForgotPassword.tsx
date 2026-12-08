@@ -67,7 +67,7 @@ export const ForgotPassword: React.FC = () => {
                   id="email"
                   type="email"
                   className="pl-10 text-xs h-9"
-                  placeholder="engineer@mlos.org"
+                  placeholder="you@example.com"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                 />

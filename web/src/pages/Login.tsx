@@ -9,10 +9,10 @@ import { ApiRequestError } from "../services/apiClient";
 
 export const Login: React.FC = () => {
   const navigate = useNavigate();
-  const from: string = useLocation().state?.from ?? "/workspace";
+  const from: string = useLocation().state?.from ?? "/guide";
   const { toast } = useToast();
-  const [email, setEmail] = React.useState("engineer@mlos.org");
-  const [password, setPassword] = React.useState("password");
+  const [email, setEmail] = React.useState("");
+  const [password, setPassword] = React.useState("");
   const { loginMutation } = useAuth();
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -24,7 +24,7 @@ export const Login: React.FC = () => {
 
     try {
       await loginMutation.mutateAsync({ email, password });
-      toast("Successfully authenticated in session", "success");
+      toast("Signed in", "success");
       navigate(from);
     } catch (err: any) {
       if (err instanceof ApiRequestError) {
@@ -49,7 +49,7 @@ export const Login: React.FC = () => {
             </div>
           </div>
           <CardTitle className="text-md font-bold tracking-tight text-foreground">Welcome Back</CardTitle>
-          <CardDescription>Enter details to open your ML-OS studio workspace.</CardDescription>
+          <CardDescription>Sign in to continue your projects.</CardDescription>
         </CardHeader>
         
         <form onSubmit={handleSubmit}>
@@ -65,7 +65,7 @@ export const Login: React.FC = () => {
                   id="email"
                   type="email"
                   className="pl-10 text-xs h-9"
-                  placeholder="engineer@mlos.org"
+                  placeholder="you@example.com"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                 />
@@ -100,7 +100,7 @@ export const Login: React.FC = () => {
               {loginMutation.isPending ? "Authenticating..." : "Sign In"}
             </Button>
             <div className="text-[11px] text-muted-foreground text-center">
-              Don't have a workspace?{" "}
+              New here?{" "}
               <Link to="/signup" className="text-primary hover:underline">
                 Create account
               </Link>

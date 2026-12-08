@@ -32,7 +32,9 @@ def test_login_required():
 
 def test_full_flow_and_isolation(as_user):
     client = as_user(1)
-    view = client.post("/api/guided/sample").json()
+    view = client.post("/api/guided/sample", data={"title": "Churn", "problem": "Who will leave?"}).json()
+    assert view["name"] == "Churn"
+    assert view["step"]["findings"][0] == "Your problem: Who will leave?"
     base = f"/api/guided/projects/{view['id']}"
     while view["current"]:
         response = client.post(f"{base}/submit", json={"stage": view["current"], "choices": {}})
@@ -40,7 +42,7 @@ def test_full_flow_and_isolation(as_user):
         view = response.json()
 
     assert view["metrics"] and view["scores"]
-    assert client.get(f"{base}/download/report.md").status_code == 200
+    assert client.get(f"{base}/download/report.docx").status_code == 200
     assert client.get(f"{base}/download/project.json").status_code == 404
     assert client.post(f"{base}/quiz", json={"stage": "problem", "results": [True]}).status_code == 204
     stale = client.post(f"{base}/submit", json={"stage": "problem", "choices": {}})

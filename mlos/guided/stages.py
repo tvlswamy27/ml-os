@@ -169,6 +169,7 @@ class Problem:
         return Step(
             self.key, "Understand the problem",
             "Agree what is being predicted before touching any model.",
+            ([f"Your problem: {project.state['problem']}"] if project.state.get("problem") else []) +
             [f"Your file '{project.state['source']}' has {len(frame)} rows and {len(columns)} columns.",
              "Columns: " + ", ".join(columns)],
             [Decision(
@@ -196,6 +197,7 @@ class Problem:
                    "How many trees to use"], 1,
                   "The problem and its purpose decide the data, the metric and what 'good enough' means.")],
             [(f"What problem did you solve?",
+              (f"{project.state['problem']} " if project.state.get("problem") else "") +
               f"Predicting '{target}' from {len(project.data.columns) - 1} other columns across {len(project.data)} records.")],
         )
 
@@ -783,7 +785,7 @@ class Recommend:
         project.values["verdict"] = choices["verdict"]
         top = [c for c, m in project.values["importance"] if m > 0][:3]
         outcome = Outcome(
-            ["Written: report.md, interview_notes.md and a script that retrains your model.",
+            ["Written: report.docx, interview_notes.docx and a script that retrains your model.",
              f"Your recommendation: {VERDICTS[choices['verdict']]}."],
             [Quiz("The model shows customers with many support calls leave more often. What can you safely claim?",
                   ["Support calls cause leaving", "The two go together; test before claiming cause",

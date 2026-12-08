@@ -3,6 +3,7 @@ import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { ToastProvider } from "./components/Toast";
 import { MarketingShell } from "./layouts/MarketingShell";
 import { AppShell } from "./layouts/AppShell";
+import { AuthShell } from "./layouts/AuthShell";
 import { AuthGuard } from "./components/AuthGuard";
 
 // Page Views
@@ -43,9 +44,7 @@ export const App: React.FC = () => {
           <Route
             path="/"
             element={
-              <MarketingShell>
-                <Home />
-              </MarketingShell>
+              <Home />
             }
           />
           <Route
@@ -70,33 +69,33 @@ export const App: React.FC = () => {
           <Route
             path="/login"
             element={
-              <MarketingShell>
+              <AuthShell>
                 <Login />
-              </MarketingShell>
+              </AuthShell>
             }
           />
           <Route
             path="/signup"
             element={
-              <MarketingShell>
+              <AuthShell>
                 <Signup />
-              </MarketingShell>
+              </AuthShell>
             }
           />
           <Route
             path="/forgot-password"
             element={
-              <MarketingShell>
+              <AuthShell>
                 <ForgotPassword />
-              </MarketingShell>
+              </AuthShell>
             }
           />
           <Route
             path="/reset-password"
             element={
-              <MarketingShell>
+              <AuthShell>
                 <ResetPassword />
-              </MarketingShell>
+              </AuthShell>
             }
           />
 

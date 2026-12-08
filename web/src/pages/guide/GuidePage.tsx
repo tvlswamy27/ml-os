@@ -1,10 +1,11 @@
 import * as React from "react";
-import { Link } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { AnimatePresence, MotionConfig, motion } from "framer-motion";
-import { ArrowRight, Check, Download, RotateCcw, Sparkles, Trash2, Upload } from "lucide-react";
+import { ArrowRight, Check, Download, LogOut, RotateCcw, Sparkles, Trash2, Upload } from "lucide-react";
 import { guideApi, type ProjectSummary, type ProjectView } from "./api";
 import { DecisionCard, Findings, QuizCard, Visual } from "./parts";
 import { THEMES, item, list, themeStyle } from "./theme";
+import { useAuth } from "../../hooks/useAuth";
 import "./guide.css";
 
 const KEYS = Object.keys(THEMES);
@@ -19,6 +20,38 @@ const Loader: React.FC<{ text: string }> = ({ text }) => (
     <p>{text}</p>
   </motion.div>
 );
+
+// Asked after the data is chosen and before stage 1. A null file means the sample data.
+const Details: React.FC<{
+  file: File | null;
+  onStart: (title: string, problem: string) => void;
+  onCancel: () => void;
+}> = ({ file, onStart, onCancel }) => {
+  const [title, setTitle] = React.useState(file ? "" : "Customer churn");
+  const [problem, setProblem] = React.useState(
+    file ? "" : "Find which customers are likely to leave, so the team can contact them in time.");
+  const ready = title.trim() !== "" && problem.trim() !== "";
+  return (
+    <form className="gd-card gd-details" onSubmit={(e) => { e.preventDefault(); if (ready) onStart(title, problem); }}>
+      <h2>Tell me about your project</h2>
+      <p>Data: <b>{file ? file.name : "sample customer data"}</b></p>
+      <label>
+        Project title
+        <input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={80} required autoFocus
+          placeholder="e.g. Customer churn" />
+      </label>
+      <label>
+        What problem do you want to solve?
+        <textarea value={problem} onChange={(e) => setProblem(e.target.value)} maxLength={500} required rows={4}
+          placeholder="e.g. Find which customers are likely to leave, so the team can contact them in time." />
+      </label>
+      <div className="gd-actions">
+        <button type="button" className="gd-secondary" onClick={onCancel}>Back</button>
+        <button type="submit" className="gd-primary" disabled={!ready}>Start the stages <ArrowRight size={18} /></button>
+      </div>
+    </form>
+  );
+};
 
 const Home: React.FC<{
   projects: ProjectSummary[];
@@ -79,6 +112,15 @@ const Flashcard: React.FC<{ question: string; answer: string }> = ({ question, a
   );
 };
 
+const DOWNLOADS = [
+  ["report.docx", "Project report (Word)"],
+  ["interview_notes.docx", "Interview notes (Word)"],
+  ["train.py", "train.py"],
+  ["pipeline_steps.py", "pipeline_steps.py"],
+  ["config.json", "config.json"],
+  ["model.joblib", "model.joblib"],
+];
+
 const Finished: React.FC<{ view: ProjectView; onError: (e: unknown) => void }> = ({ view, onError }) => {
   const answers = Object.values(view.quiz).flat();
   const cards = KEYS.flatMap((key) => view.history[key]?.outcome.interview ?? []);
@@ -96,9 +138,9 @@ const Finished: React.FC<{ view: ProjectView; onError: (e: unknown) => void }> =
         <h2>Project complete!</h2>
         <p>{answers.length ? `You answered ${answers.filter(Boolean).length} of ${answers.length} questions correctly.` : "Practise with the interview cards below."}</p>
         <div className="gd-downloads">
-          {["report.md", "interview_notes.md", "train.py", "pipeline_steps.py", "config.json", "model.joblib"].map((name) => (
+          {DOWNLOADS.map(([name, label]) => (
             <button type="button" key={name} className="gd-secondary" onClick={() => guideApi.download(view.id, name).catch(onError)}>
-              <Download size={15} /> {name}
+              <Download size={15} /> {label}
             </button>
           ))}
         </div>
@@ -131,6 +173,9 @@ export const GuidePage: React.FC = () => {
   const [busy, setBusy] = React.useState<string | null>(null);
   const [error, setError] = React.useState<string | null>(null);
   const [results, setResults] = React.useState<boolean[]>([]); // quiz answers given on this screen
+  const [draft, setDraft] = React.useState<{ file: File | null } | null>(null); // data chosen, details not yet given
+  const navigate = useNavigate();
+  const { logoutMutation } = useAuth();
 
   const fail = React.useCallback((e: unknown) => setError(e instanceof Error ? e.message : "Something went wrong."), []);
   const refresh = React.useCallback(() => { guideApi.list().then(setProjects).catch(fail); }, [fail]);
@@ -153,7 +198,7 @@ export const GuidePage: React.FC = () => {
   const open = (load: () => Promise<ProjectView>, message: string) =>
     run(message, async () => { const next = await load(); display(next, next.current); });
 
-  const home = () => { setView(null); setShown(null); setError(null); refresh(); };
+  const home = () => { setDraft(null); setView(null); setShown(null); setError(null); refresh(); };
 
   const stageKey = shown ?? "finish";
   const theme = THEMES[shown ?? view?.current ?? "recommend"] ?? THEMES.problem;
@@ -191,7 +236,10 @@ export const GuidePage: React.FC = () => {
         <header className="gd-header">
           <button type="button" className="gd-logo" onClick={home}><span>ML</span> OS Guide</button>
           {view && <em>{view.name}</em>}
-          <Link to="/workspace">Workspace</Link>
+          <button type="button" className="gd-logout"
+            onClick={() => logoutMutation.mutate(undefined, { onSuccess: () => navigate("/login") })}>
+            <LogOut size={16} /> Log out
+          </button>
         </header>
 
         {view && (
@@ -223,12 +271,21 @@ export const GuidePage: React.FC = () => {
 
         <main>
           <AnimatePresence mode="wait">
-            <motion.div key={view ? `${view.id}-${stageKey}-${done ? "done" : "step"}` : "home"}
+            <motion.div key={view ? `${view.id}-${stageKey}-${done ? "done" : "step"}` : draft ? "details" : "home"}
               initial={{ opacity: 0, x: 50 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -50 }}
               transition={{ duration: 0.28 }}>
-              {!view && (
-                <Home projects={projects} onSample={() => open(guideApi.sample, "Preparing sample data…")}
-                  onUpload={(f) => open(() => guideApi.upload(f), "Reading your file…")}
+              {!view && draft && (
+                <Details file={draft.file} onCancel={home}
+                  onStart={(title, problem) => open(async () => {
+                    const created = await guideApi.create(draft.file, title, problem);
+                    setDraft(null);
+                    return created;
+                  }, "Reading your data…")} />
+              )}
+
+              {!view && !draft && (
+                <Home projects={projects} onSample={() => setDraft({ file: null })}
+                  onUpload={(file) => { setError(null); setDraft({ file }); }}
                   onOpen={(id) => open(() => guideApi.get(id), "Opening project…")}
                   onDelete={(p) => {
                     if (window.confirm(`Delete "${p.name}" permanently?`)) {

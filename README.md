@@ -46,7 +46,7 @@ mlos guide my_project --data churn.csv
 ML-OS walks through nine stages: problem, task and metric, data, test split, preparation, features,
 models, evaluation and recommendation. At each one it explains the idea, shows what it found,
 recommends a decision and waits for yours, then asks a question to check understanding. It finishes
-with a report, interview notes, a retraining script and a model (`--predict new.csv`).
+with a report and interview notes (Word), a retraining script and a model (`--predict new.csv`).
 
 **In the browser:** build the web app once, start the server, and open http://localhost:8000/guide
 (use `localhost`, not `127.0.0.1`, so the login cookie works):

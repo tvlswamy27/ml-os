@@ -36,11 +36,13 @@ const base = "/api/guided";
 export const guideApi = {
   list: () => apiClient.get<ProjectSummary[]>(`${base}/projects`),
   get: (id: string) => apiClient.get<ProjectView>(`${base}/projects/${id}`),
-  sample: () => apiClient.post<ProjectView>(`${base}/sample`),
-  upload: (file: File) => {
+  // Without a file, the project uses the built-in sample data.
+  create: (file: File | null, title: string, problem: string) => {
     const form = new FormData();
-    form.append("file", file);
-    return apiClient.upload<ProjectView>(`${base}/projects`, form);
+    form.append("title", title);
+    form.append("problem", problem);
+    if (file) form.append("file", file);
+    return apiClient.upload<ProjectView>(`${base}/${file ? "projects" : "sample"}`, form);
   },
   submit: (id: string, stage: string, choices: Record<string, string | string[]>) =>
     apiClient.post<ProjectView>(`${base}/projects/${id}/submit`, { stage, choices }),

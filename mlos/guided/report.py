@@ -1,11 +1,13 @@
 """Files a finished project leaves behind: model, retraining script, report and interview notes."""
 
 import json
+import re
 from dataclasses import asdict
 from pathlib import Path
 
 import joblib
 import pandas as pd
+from docx import Document
 
 # A fixed script: it reads decisions from config.json, so no data is ever turned into code.
 TRAIN_SCRIPT = '''"""Retrain the model from the recorded decisions. Run: python train.py"""
@@ -68,31 +70,53 @@ def predict(project, data_path):
 
 
 def export(project, final_outcome):
-    folder = project.folder / "export"
-    history = dict(project.state["history"])
-    entries = [*history.values(), {"title": "Explain and recommend", "findings": [], "decisions": [],
-                                   "outcome": asdict(final_outcome)}]
+    final = {"title": "Explain and recommend", "decisions": [], "outcome": asdict(final_outcome)}
+    write_documents(project, [*project.state["history"].values(), final])
 
-    lines = [f"# Project report: predicting '{project.values['target']}'", ""]
-    notes = ["# Interview notes", "",
-             "Cover the answers, say yours out loud, then compare. Use your own words in an interview.", ""]
+
+def text(value):
+    """Word files reject control characters, which can arrive in column names or typed text."""
+    return re.sub(r"[\x00-\x08\x0b\x0c\x0e-\x1f\ufffe\uffff]", "", str(value))
+
+
+def write_documents(project, entries):
+    """The project report and interview notes, as Word documents."""
+    folder = project.folder / "export"
+    folder.mkdir(exist_ok=True)
+    title = project.state.get("name") or project.state["source"]
+
+    report = Document()
+    report.add_heading(text(title), 0)
+    if project.state.get("problem"):
+        report.add_heading("The problem", 1)
+        report.add_paragraph(text(project.state["problem"]))
+    report.add_paragraph(text(f"Predicted column: {project.values['target']}"))
+
+    notes = Document()
+    notes.add_heading(text(f"Interview notes: {title}"), 0)
+    notes.add_paragraph("Cover the answers, say yours out loud, then compare. Use your own words in an interview.")
+
     for number, entry in enumerate(entries, start=1):
-        lines += [f"## {number}. {entry['title']}", ""]
+        report.add_heading(text(f"{number}. {entry['title']}"), 1)
         for decision in entry["decisions"]:
             chosen = decision.get("label", decision["chosen"])
             if isinstance(chosen, list):
                 chosen = ", ".join(map(str, chosen)) or "none"
             changed = "" if decision["chosen"] == decision["recommended"] else " (you overrode the recommendation)"
-            lines.append(f"- **{decision['prompt']}** {chosen}{changed}")
-        lines += [f"- {text}" for text in entry["outcome"]["done"]]
-        lines.append("")
+            line = report.add_paragraph(style="List Bullet")
+            line.add_run(text(decision["prompt"]) + " ").bold = True
+            line.add_run(text(f"{chosen}{changed}"))
+        for done in entry["outcome"]["done"]:
+            report.add_paragraph(text(done), style="List Bullet")
         for question, answer in entry["outcome"]["interview"]:
-            notes += [f"## {question}", "", answer, ""]
+            notes.add_heading(text(question), 2)
+            notes.add_paragraph(text(answer))
 
-    notes += ["# Concept questions from this project", ""]
+    notes.add_heading("Concept questions from this project", 1)
     for entry in entries:
         for quiz in entry["outcome"]["quiz"]:
-            notes += [f"**{quiz['question']}**", "", f"{quiz['options'][quiz['answer']]}. {quiz['explanation']}", ""]
+            notes.add_heading(text(quiz["question"]), 2)
+            notes.add_paragraph(text(f"{quiz['options'][quiz['answer']]}. {quiz['explanation']}"))
 
-    (folder / "report.md").write_text("\n".join(lines), encoding="utf-8")
-    (folder / "interview_notes.md").write_text("\n".join(notes), encoding="utf-8")
+    report.save(folder / "report.docx")
+    notes.save(folder / "interview_notes.docx")

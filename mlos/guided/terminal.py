@@ -101,4 +101,4 @@ def run(project: Project):
     score = f" Quiz score: {sum(answers)} of {len(answers)}." if answers else ""
     say("")
     say("Project complete." + score)
-    say(f"Read {project.folder / 'export' / 'interview_notes.md'} to prepare for questions.")
+    say(f"Read {project.folder / 'export' / 'interview_notes.docx'} to prepare for questions.")

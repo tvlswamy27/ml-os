@@ -19,7 +19,7 @@ from typing import Any
 
 import numpy as np
 import pandas as pd
-from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
+from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
 from fastapi.responses import FileResponse, Response
 from pydantic import BaseModel
 
@@ -34,7 +34,8 @@ router = APIRouter(prefix="/api/guided", tags=["guided"])
 
 MAX_UPLOAD = 5 * 1024 * 1024
 MAX_PROJECTS = 20
-DOWNLOADS = ("report.md", "interview_notes.md", "config.json", "train.py", "pipeline_steps.py", "model.joblib")
+DOCUMENTS = ("report.docx", "interview_notes.docx")
+DOWNLOADS = (*DOCUMENTS, "config.json", "train.py", "pipeline_steps.py", "model.joblib")
 _locks: dict[str, threading.Lock] = defaultdict(threading.Lock)
 
 
@@ -93,7 +94,7 @@ def view(project_id: str, project: Project) -> dict:
     }
 
 
-def new_project(user: models.User, data_path: Path, name: str) -> dict:
+def new_project(user: models.User, data_path: Path, source: str, title: str, problem: str) -> dict:
     base = user_folder(user)
     if base.exists() and sum(1 for p in base.iterdir() if p.is_dir()) >= MAX_PROJECTS:
         raise HTTPException(400, f"You can keep up to {MAX_PROJECTS} projects. Delete one first.")
@@ -102,8 +103,9 @@ def new_project(user: models.User, data_path: Path, name: str) -> dict:
         project = Project.create(base / project_id, data_path)
     except ValueError as error:
         raise bad_request(error) from error
-    project.state["name"] = name[:80]
-    project.state["source"] = name[:80]
+    project.state["name"] = title.strip()[:80] or source[:80]
+    project.state["source"] = source[:80]
+    project.state["problem"] = problem.strip()[:500]
     project.save()
     return view(project_id, project)
 
@@ -158,20 +160,22 @@ def list_projects(user: models.User = Depends(get_current_user)):
 
 
 @router.post("/projects")
-async def create_project(file: UploadFile = File(...), user: models.User = Depends(get_current_user)):
+async def create_project(file: UploadFile = File(...), title: str = Form(""), problem: str = Form(""),
+                         user: models.User = Depends(get_current_user)):
     content = await read_csv_upload(file)
     with tempfile.TemporaryDirectory() as temporary:
         path = Path(temporary) / "data.csv"
         path.write_bytes(content)
-        return new_project(user, path, Path(file.filename).name)
+        return new_project(user, path, Path(file.filename).name, title, problem)
 
 
 @router.post("/sample")
-def create_sample(user: models.User = Depends(get_current_user)):
+def create_sample(title: str = Form(""), problem: str = Form(""),
+                  user: models.User = Depends(get_current_user)):
     with tempfile.TemporaryDirectory() as temporary:
         path = Path(temporary) / "data.csv"
         sample_frame().to_csv(path, index=False)
-        return new_project(user, path, "Sample: customer churn")
+        return new_project(user, path, "Sample: customer churn", title, problem)
 
 
 @router.get("/projects/{project_id}")
@@ -221,7 +225,14 @@ def go_back(project_id: str, body: BackRequest, user: models.User = Depends(get_
 
 @router.get("/projects/{project_id}/download/{name}")
 def download(project_id: str, name: str, user: models.User = Depends(get_current_user)):
-    path = project_folder(project_id, user) / "export" / name
+    folder = project_folder(project_id, user)
+    path = folder / "export" / name
+    if name in DOCUMENTS and not path.is_file():
+        # Projects finished before the documents became Word files get them on first download.
+        with _locks[project_id]:
+            project = Project(folder)
+            if project.current_stage() is None:
+                report.write_documents(project, list(project.state["history"].values()))
     if name not in DOWNLOADS or not path.is_file():
         raise HTTPException(404, "File not found.")
     return FileResponse(path, filename=name)
