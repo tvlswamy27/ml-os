@@ -1,6 +1,7 @@
 import * as React from "react";
 import { Link } from "react-router-dom";
 import { MotionConfig, motion } from "framer-motion";
+import { ArrowLeft } from "lucide-react";
 import { THEMES, item, list, themeStyle } from "../pages/guide/theme";
 import "../pages/guide/guide.css";
 
@@ -11,6 +12,7 @@ export const AuthShell: React.FC<{ children: React.ReactNode }> = ({ children })
       <div className="gd-blobs" aria-hidden><i /><i /><i /></div>
       <header className="gd-header">
         <Link to="/" className="gd-logo"><span>ML</span> OS Guide</Link>
+        <Link to="/" className="gd-home-link"><ArrowLeft size={16} /> Home</Link>
       </header>
       <main>
         <motion.div className="gd-home" variants={list} initial="hidden" animate="show">

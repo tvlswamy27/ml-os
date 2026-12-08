@@ -205,3 +205,11 @@
 .gd-takeaways svg { color: var(--c); margin: 0 auto 0.6rem; }
 .gd-takeaways p { color: #4b5563; }
 @media (max-width: 640px) { .gd-timeline dl { grid-template-columns: 1fr; } }
+
+/* Back and Next arrows */
+.gd-arrows { position: relative; display: flex; flex-wrap: wrap; gap: 0.6rem; max-width: 880px; margin: 0 auto 1rem; padding: 0 1.2rem; }
+.gd-arrows button { display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.45rem 1rem; border: 2px solid var(--b); border-radius: 99px; background: #fff; color: var(--c); font-weight: 600 !important; transition: transform 0.15s; }
+.gd-arrows button:hover { transform: translateY(-2px); }
+.gd-arrows .gd-forward { margin-left: auto; }
+.gd-arrows .gd-to-projects { background: var(--c); border-color: var(--c); color: #fff; }
+.gd-home-link { margin-left: auto; display: inline-flex; align-items: center; gap: 0.4rem; color: var(--c); font-weight: 600; }

@@ -1,7 +1,7 @@
 import * as React from "react";
 import { useNavigate } from "react-router-dom";
 import { AnimatePresence, MotionConfig, motion } from "framer-motion";
-import { ArrowRight, Check, Download, LogOut, RotateCcw, Sparkles, Trash2, Upload } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, Download, LayoutGrid, LogOut, RotateCcw, Sparkles, Trash2, Upload } from "lucide-react";
 import { guideApi, type ProjectSummary, type ProjectView } from "./api";
 import { DecisionCard, Findings, QuizCard, Visual } from "./parts";
 import { THEMES, item, list, themeStyle } from "./theme";
@@ -206,6 +206,13 @@ export const GuidePage: React.FC = () => {
   const step = view && shown && shown === view.current ? view.step : null;
   const next = view?.current ?? null;
 
+  // Back and Next arrows. The position after the last stage is the results screen.
+  const position = view ? (shown ? view.stages.findIndex((s) => s.key === shown) : view.stages.length) : -1;
+  const goBack = () => { if (view) display(view, view.stages[position - 1].key); };
+  const goForward = () => { if (view) display(view, view.stages[position + 1]?.key ?? null); };
+  const previousKey = view?.stages[position - 1]?.key;
+  const forwardKey = view?.stages[position + 1]?.key;
+
   const submit = () => {
     if (!view || !step) return;
     const body = Object.fromEntries(step.decisions.map((d) => [d.key, choices[d.key] ?? d.recommended]));
@@ -261,6 +268,20 @@ export const GuidePage: React.FC = () => {
               );
             })}
           </nav>
+        )}
+
+        {view && (
+          <div className="gd-arrows">
+            <button type="button" className="gd-to-projects" onClick={home}><LayoutGrid size={17} /> My projects</button>
+            {previousKey && (
+              <button type="button" onClick={goBack}><ArrowLeft size={18} /> {THEMES[previousKey].label}</button>
+            )}
+            {done && (
+              <button type="button" className="gd-forward" onClick={goForward}>
+                {forwardKey ? THEMES[forwardKey].label : "Results"} <ArrowRight size={18} />
+              </button>
+            )}
+          </div>
         )}
 
         {error && (
