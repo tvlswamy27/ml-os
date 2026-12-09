@@ -3,7 +3,8 @@ import { useNavigate } from "react-router-dom";
 import { AnimatePresence, MotionConfig, motion } from "framer-motion";
 import { ArrowLeft, ArrowRight, Check, Download, LayoutGrid, LogOut, RotateCcw, Sparkles, Trash2, Upload } from "lucide-react";
 import { guideApi, type ProjectSummary, type ProjectView } from "./api";
-import { DecisionCard, Findings, QuizCard, Visual } from "./parts";
+import { DecisionCard, Findings, GuessCard, Lesson, QuizCard, Visual } from "./parts";
+import { DemoCard, MockInterview, StoryCard } from "./teach";
 import { THEMES, item, list, themeStyle } from "./theme";
 import { useAuth } from "../../hooks/useAuth";
 import "./guide.css";
@@ -125,6 +126,7 @@ const Finished: React.FC<{ view: ProjectView; onError: (e: unknown) => void }> =
   const answers = Object.values(view.quiz).flat();
   const cards = KEYS.flatMap((key) => view.history[key]?.outcome.interview ?? []);
   const [scored, setScored] = React.useState<string | null>(null);
+  const [mock, setMock] = React.useState(false);
   const predict = (file: File) => {
     setScored("Scoring your rows…");
     guideApi.predict(view.id, file)
@@ -156,7 +158,18 @@ const Finished: React.FC<{ view: ProjectView; onError: (e: unknown) => void }> =
         </div>
         {scored && <p className="gd-hint" role="status">{scored}</p>}
       </motion.section>
-      <motion.h2 variants={item}>Interview practice</motion.h2>
+      {mock
+        ? <MockInterview cards={cards} onClose={() => setMock(false)} />
+        : (
+          <motion.section className="gd-card gd-trophy" variants={item}>
+            <h3>Mock interview</h3>
+            <p>Answer {cards.length} questions from your own project in your own words, then compare with the model answers.</p>
+            <div className="gd-start">
+              <button type="button" className="gd-primary" onClick={() => setMock(true)}>Start the mock interview</button>
+            </div>
+          </motion.section>
+        )}
+      <motion.h2 variants={item}>Interview flashcards</motion.h2>
       <motion.div className="gd-flashes" variants={list}>
         {cards.map(([q, a]) => <Flashcard key={q} question={q} answer={a} />)}
       </motion.div>
@@ -332,12 +345,16 @@ export const GuidePage: React.FC = () => {
 
                   {step && (
                     <motion.div className="gd-stack" variants={list} initial="hidden" animate="show">
+                      {step.lesson?.length > 0 && <Lesson slides={step.lesson} />}
                       <motion.section className="gd-card gd-idea" variants={item}>
-                        <span className="gd-badge">The idea</span>
+                        <span className="gd-badge">In short</span>
                         <p>{step.learn}</p>
                       </motion.section>
+                      {step.guess && <GuessCard guess={step.guess} />}
                       <Findings title="What I found" lines={step.findings} />
                       <Visual stage={shown} view={view} />
+                      {step.demo && <DemoCard demo={step.demo} />}
+                      {step.story && <StoryCard story={step.story} />}
                       {step.decisions.map((d) => (
                         <DecisionCard key={d.key} decision={d} value={choices[d.key] ?? d.recommended}
                           onChange={(v) => setChoices((c) => ({ ...c, [d.key]: v }))} />

@@ -1,6 +1,13 @@
 import { apiClient } from "../../services/apiClient";
 
-export interface Option { value: string; label: string }
+export interface Option { value: string; label: string; hint?: string }
+export interface Slide { title: string; text: string; example: string; terms: [string, string][]; simple?: string }
+export interface Story { title: string; what: string; lesson: string; source: string }
+export interface CurvePoint { t: number; tp: number; fp: number; fn: number; tn: number }
+export type Demo =
+  | { kind: "folds"; rows: number }
+  | { kind: "threshold"; points: CurvePoint[]; positives: number; total: number };
+export interface Guess { question: string; answer: number; unit: string; reveal: string }
 export interface Decision {
   key: string;
   prompt: string;
@@ -9,7 +16,7 @@ export interface Decision {
   recommended: string | string[];
   multiple: boolean;
 }
-export interface Quiz { question: string; options: string[]; answer: number; explanation: string }
+export interface Quiz { question: string; options: string[]; answer: number; explanation: string; traps?: string[]; again?: Quiz }
 export interface Done {
   title: string;
   findings: string[];
@@ -21,7 +28,7 @@ export interface ProjectView {
   name: string;
   stages: { key: string; done: boolean }[];
   current: string | null;
-  step: { key: string; title: string; goal: string; findings: string[]; decisions: Decision[]; learn: string } | null;
+  step: { key: string; title: string; goal: string; findings: string[]; decisions: Decision[]; learn: string; lesson: Slide[]; guess: Guess | null; demo: Demo | null; story: Story | null } | null;
   history: Record<string, Done>;
   quiz: Record<string, boolean[]>;
   scores: { name: string; score: number; chosen: boolean }[];

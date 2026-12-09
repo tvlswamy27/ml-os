@@ -36,6 +36,9 @@ def choose(decision):
         mark = "  <- recommended" if option.value in recommended else ""
         say(f"{number}. {option.label}{mark}", 2)
     say(f"Why: {decision.why}", 2)
+    for option in decision.options:
+        if option.hint and option.value in recommended:
+            say(f"In real life: {option.hint}", 2)
     hint = "numbers separated by commas, 0 for none" if decision.multiple else "a number"
     while True:
         answer = ask(f"  Your choice ({hint}; Enter = recommended): ")
@@ -75,7 +78,12 @@ def run(project: Project):
             say(f"\n{'=' * 100}\nSTAGE {number} of {len(STAGES)}")
             step = project.current_step()
             say(f"{step.title.upper()}\n{step.goal}\n")
-            say(f"IDEA: {step.learn}\n")
+            for slide in step.lesson:
+                say(f"LESSON: {slide['title']}\n{slide['text']}")
+                if slide["example"]:
+                    say(f"For example: {slide['example']}", 2)
+                say()
+            say(f"IN SHORT: {step.learn}\n")
             say("WHAT I FOUND:")
             for finding in step.findings:
                 say(f"- {finding}", 2)
