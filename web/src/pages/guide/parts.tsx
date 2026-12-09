@@ -1,8 +1,110 @@
 import * as React from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { Check, Sparkles, X } from "lucide-react";
-import type { Decision, ProjectView, Quiz } from "./api";
+import { ArrowLeft, ArrowRight, Check, GraduationCap, HelpCircle, Lightbulb, Sparkles, X } from "lucide-react";
+import type { Decision, Guess, ProjectView, Quiz, Slide } from "./api";
 import { item, list } from "./theme";
+
+/** The teacher: a few short slides, each with a real-world example on request and words to know. */
+export const Lesson: React.FC<{ slides: Slide[] }> = ({ slides }) => {
+  const [at, setAt] = React.useState(0);
+  const [example, setExample] = React.useState<Record<number, boolean>>({});
+  const [term, setTerm] = React.useState<string | null>(null);
+  const [beginner, setBeginner] = React.useState(() => localStorage.getItem("pp-beginner") === "1");
+  const [other, setOther] = React.useState<Record<number, boolean>>({}); // the other wording, per slide
+  const s = slides[at];
+  if (!s) return null;
+  const last = at === slides.length - 1;
+  const go = (to: number) => { setAt(to); setTerm(null); };
+  const toggleBeginner = () => { localStorage.setItem("pp-beginner", beginner ? "0" : "1"); setBeginner(!beginner); };
+  const plain = !!s.simple;
+  // Beginner mode leads with the plain wording; otherwise it is offered on request.
+  const main = beginner && plain && !other[at] ? s.simple : s.text;
+  const extra = !beginner && plain && other[at] ? s.simple : null;
+  return (
+    <motion.section className="gd-card gd-lesson" variants={item} aria-label="Lesson">
+      <div className="gd-lesson-top">
+        <span className="gd-badge"><GraduationCap size={14} /> Lesson {at + 1} of {slides.length}</span>
+        <button type="button" className={`gd-toggle ${beginner ? "on" : ""}`} role="switch" aria-checked={beginner} onClick={toggleBeginner}>
+          <i /> Explain like I'm new
+        </button>
+      </div>
+      <AnimatePresence mode="wait">
+        <motion.div key={at} initial={{ opacity: 0, x: 24 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -24 }} transition={{ duration: 0.2 }}>
+          <h3>{s.title}</h3>
+          <p>{main}</p>
+          {extra && <p className="gd-simpler"><b>In plain words:</b> {extra}</p>}
+          <div className="gd-helprow">
+          {plain && (
+            <button type="button" className="gd-link" onClick={() => setOther({ ...other, [at]: !other[at] })}>
+              <HelpCircle size={15} /> {beginner ? (other[at] ? "Back to the simple version" : "Show the full explanation")
+                : other[at] ? "Hide the simpler version" : "I didn't get it. Explain it simpler"}
+            </button>
+          )}
+          {s.example && (
+              <button type="button" className="gd-reveal" onClick={() => setExample({ ...example, [at]: !example[at] })} aria-expanded={!!example[at]}>
+                <Lightbulb size={16} /> {example[at] ? "Hide the example" : "Show me a real-world example"}
+              </button>
+          )}
+          </div>
+          {s.example && (
+            <>
+              <AnimatePresence>
+                {example[at] && (
+                  <motion.p className="gd-example" initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }}>
+                    {s.example}
+                  </motion.p>
+                )}
+              </AnimatePresence>
+            </>
+          )}
+          {s.terms.length > 0 && (
+            <div className="gd-terms">
+              <small>Words to know:</small>
+              {s.terms.map(([name]) => (
+                <button type="button" key={name} className={term === name ? "on" : ""} onClick={() => setTerm(term === name ? null : name)}>{name}</button>
+              ))}
+              {term && <p>{s.terms.find(([name]) => name === term)?.[1]}</p>}
+            </div>
+          )}
+        </motion.div>
+      </AnimatePresence>
+      <div className="gd-lesson-nav">
+        <button type="button" onClick={() => go(at - 1)} disabled={at === 0} aria-label="Previous lesson"><ArrowLeft size={16} /></button>
+        <span>{slides.map((_, i) => <i key={i} className={i === at ? "on" : i < at ? "seen" : ""} />)}</span>
+        {last
+          ? <small>Now see what is in your data</small>
+          : <button type="button" onClick={() => go(at + 1)}>Next <ArrowRight size={16} /></button>}
+      </div>
+    </motion.section>
+  );
+};
+
+/** Guess a number before it is shown, which makes the real one memorable. */
+export const GuessCard: React.FC<{ guess: Guess }> = ({ guess }) => {
+  const [value, setValue] = React.useState(50);
+  const [shown, setShown] = React.useState(false);
+  const gap = Math.abs(value - guess.answer);
+  return (
+    <motion.section className="gd-card gd-guess" variants={item}>
+      <span className="gd-badge">Guess first</span>
+      <h3>{guess.question}</h3>
+      <div className="gd-slider">
+        <input type="range" min={0} max={100} value={value} disabled={shown} onChange={(e) => setValue(Number(e.target.value))}
+          aria-label="Your guess" />
+        <b>{value}</b>
+      </div>
+      {!shown && <button type="button" className="gd-secondary" onClick={() => setShown(true)}>Lock in my guess</button>}
+      <AnimatePresence>
+        {shown && (
+          <motion.p className="gd-explain" initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }}>
+            <strong>{gap <= 3 ? "Spot on! " : gap <= 10 ? "Close! " : "Surprised? "}</strong>
+            You guessed {value}. {guess.reveal}
+          </motion.p>
+        )}
+      </AnimatePresence>
+    </motion.section>
+  );
+};
 
 export const Findings: React.FC<{ title: string; lines: string[] }> = ({ title, lines }) => (
   <section className="gd-card">
@@ -56,6 +158,13 @@ export const DecisionCard: React.FC<{
         })}
         {decision.options.length === 0 && <p className="gd-hint">Nothing to choose here.</p>}
       </div>
+      <AnimatePresence mode="wait">
+        {decision.options.filter((o) => picked.includes(o.value) && o.hint).slice(0, 1).map((o) => (
+          <motion.p key={o.value} className="gd-meaning" initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}>
+            <b>In real life:</b> {o.hint}
+          </motion.p>
+        ))}
+      </AnimatePresence>
     </motion.section>
   );
 };
@@ -80,7 +189,10 @@ const Burst: React.FC = () => (
 
 export const QuizCard: React.FC<{ quiz: Quiz; onAnswer: (correct: boolean) => void }> = ({ quiz, onAnswer }) => {
   const [chosen, setChosen] = React.useState<number | null>(null);
+  const [again, setAgain] = React.useState(false);
   const answered = chosen !== null;
+  const wrong = answered && chosen !== quiz.answer;
+  const trap = wrong ? quiz.traps?.[chosen] : undefined;
   return (
     <motion.section className="gd-card gd-quiz" variants={item}>
       <span className="gd-badge">Check yourself</span>
@@ -113,6 +225,13 @@ export const QuizCard: React.FC<{ quiz: Quiz; onAnswer: (correct: boolean) => vo
           </motion.p>
         )}
       </AnimatePresence>
+      {trap && (
+        <p className="gd-coach"><b>Why that answer is tempting:</b> {trap}</p>
+      )}
+      {wrong && quiz.again && !again && (
+        <button type="button" className="gd-secondary" onClick={() => setAgain(true)}>Try a similar one</button>
+      )}
+      {again && quiz.again && <QuizCard quiz={quiz.again} onAnswer={() => undefined} />}
     </motion.section>
   );
 };

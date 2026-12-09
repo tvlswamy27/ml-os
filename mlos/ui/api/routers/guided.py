@@ -23,7 +23,7 @@ from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
 from fastapi.responses import FileResponse, Response
 from pydantic import BaseModel
 
-from mlos.guided import report
+from mlos.guided import lessons, report
 from mlos.guided.project import STATE_FILE, Project
 from mlos.guided.stages import NAMES, STAGES
 
@@ -71,7 +71,8 @@ def bad_request(error: Exception) -> HTTPException:
 
 def view(project_id: str, project: Project) -> dict:
     """Everything the page needs to draw the project."""
-    history = project.state["history"]
+    history = {key: {**entry, "outcome": {**entry["outcome"], "quiz": [lessons.coach_quiz(q) for q in entry["outcome"]["quiz"]]}}
+               for key, entry in project.state["history"].items()}
     current = project.current_stage()
     try:
         step = project.current_step()

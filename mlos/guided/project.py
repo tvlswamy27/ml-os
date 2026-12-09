@@ -13,6 +13,8 @@ from pathlib import Path
 
 import pandas as pd
 
+from mlos.guided import lessons
+
 STATE_FILE = "project.json"
 
 
@@ -20,6 +22,7 @@ STATE_FILE = "project.json"
 class Option:
     value: str
     label: str
+    hint: str = ""  # what this choice means in real life, shown when it is selected
 
 
 @dataclass
@@ -54,6 +57,11 @@ class Step:
     findings: list[str]
     decisions: list[Decision]
     learn: str
+    lesson: list = field(default_factory=list)  # short teaching slides, see lessons.py
+    guess: dict | None = None  # a question answered before the real number is shown
+    demo: dict | None = None  # data for a live demo on this stage
+    story: dict | None = None  # a real-world case that went wrong in this way
+    teaching: int = 0  # which version of the teaching content this step was saved with
 
 
 @dataclass
@@ -118,7 +126,14 @@ class Project:
         if saved is None or saved["key"] != stage.key:
             saved = self.state["step"] = asdict(stage.step(self))
             self.save()
-        decisions = [Decision(**{**d, "options": [Option(**o) for o in d["options"]]}) for d in saved["decisions"]]
+        if saved.get("teaching") != lessons.VERSION:  # new, or saved before the current lessons
+            saved.update(lesson=lessons.lesson(stage.key, self), guess=lessons.guess(stage.key, self),
+                         demo=lessons.demo(stage.key, self), story=lessons.story(stage.key), teaching=lessons.VERSION)
+            self.save()
+        decisions = [
+            Decision(**{**d, "options": [Option(**{**o, "hint": lessons.hint(d["key"], o["value"])}) for o in d["options"]]})
+            for d in saved["decisions"]
+        ]
         return Step(**{**saved, "decisions": decisions})
 
     def submit(self, choices: dict | None = None) -> Outcome:

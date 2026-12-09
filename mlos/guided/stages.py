@@ -644,17 +644,23 @@ class Evaluate:
         needed = y.mean() + 0.3 * (1 - y.mean())
         useful = [t for t in grid if precision_score(y, probability >= t, zero_division=0) >= needed] or grid
         best = max(useful, key=lambda t: fbeta_score(y, probability >= t, beta=beta, zero_division=0))
+        positive = np.asarray(y) == 1
+        curve = []
+        for t in grid:
+            flagged = probability >= t
+            curve.append({"t": t, "tp": int((flagged & positive).sum()), "fp": int((flagged & ~positive).sum()),
+                          "fn": int((~flagged & positive).sum()), "tn": int((~flagged & ~positive).sum())})
         rows = []
         for t in sorted({best, 0.2, 0.35, 0.5, 0.7}):
             predicted = probability >= t
             rows.append((t, precision_score(y, predicted, zero_division=0), recall_score(y, predicted, zero_division=0),
                          int(predicted.sum()), len(y)))
-        return best, rows
+        return best, rows, curve
 
     def step(self, project):
         decisions, findings = [], []
         if project.values["task"] == "binary":
-            best, rows = self.threshold_table(project)
+            best, rows, project.values["curve"] = self.threshold_table(project)
             for t, precision, recall, flagged, total in rows:
                 findings.append(f"Cut-off {t:.2f}: flags {flagged} of {total}; precision {precision:.0%}, recall {recall:.0%}")
             decisions.append(Decision(
