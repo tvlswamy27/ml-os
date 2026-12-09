@@ -38,10 +38,18 @@ All committed on branch `web-redesign` (nothing pushed):
 1. Owner to try the page and give feedback on wording, pace, colours and explanation depth. Start a NEW project (ones begun earlier keep the old decisions).
 2. `churn-prediction/`, `customer-churn-prediction/` and `.gemini/` are local only and ignored by Git.
 
+## Added on 2026-12-09: all problem types
+- Stage 1 chooses a goal (`predict`, `forecast`, `cluster`, `anomaly`, `reduce`); `mlos/guided/flows.py` maps goal to stages.
+  New modules: `unsupervised.py`, `forecast.py` (stages), `timeseries.py` (models, exported as `timeseries_steps.py`), `lessons_goals.py`.
+- `pipeline.py` gained date and text handling and the unsupervised estimators. `Project.stages()` replaces the global `STAGES`.
+- Tests: `tests/test_goals.py` (all goals, API, dates/text). Run with `.venv` and `PYTHONPATH=.`
+- Not browser-tested end to end; charts were checked with a static render. Please click through each goal once.
+- Still not covered: images, audio, deep learning, recommenders, survival analysis, multi-label, tuning, outside factors in forecasts.
+
 ## Known limits
 - The step after "Features" can take about 30 seconds (model training).
 - Explanations are pre-written; no free follow-up questions.
-- CSV only (5 MB), no time-based split, no tuning, no deployment or monitoring stages.
+- CSV only (5 MB), no tuning, no deployment or monitoring stages. Cross-validation inside a time-based split is still shuffled.
 - Hosting for others needs HTTPS and rate limits on sign-in and training.
 
 ## Open issues in the older parts (see `REDESIGN_PLAN.md`, written before the removal)

@@ -112,10 +112,14 @@ class Project:
         """Decisions and results that later stages build on."""
         return self.state["values"]
 
-    def current_stage(self):
-        from mlos.guided.stages import STAGES
+    def stages(self):
+        """The stages of this project. Stage 1 chooses the goal, and the goal decides the rest."""
+        from mlos.guided.flows import stages_for
 
-        return next((s for s in STAGES if s.key not in self.state["history"]), None)
+        return stages_for(self)
+
+    def current_stage(self):
+        return next((s for s in self.stages() if s.key not in self.state["history"]), None)
 
     def current_step(self) -> Step | None:
         stage = self.current_stage()
@@ -128,7 +132,7 @@ class Project:
             self.save()
         if saved.get("teaching") != lessons.VERSION:  # new, or saved before the current lessons
             saved.update(lesson=lessons.lesson(stage.key, self), guess=lessons.guess(stage.key, self),
-                         demo=lessons.demo(stage.key, self), story=lessons.story(stage.key), teaching=lessons.VERSION)
+                         demo=lessons.demo(stage.key, self), story=lessons.story(stage.key, self), teaching=lessons.VERSION)
             self.save()
         decisions = [
             Decision(**{**d, "options": [Option(**{**o, "hint": lessons.hint(d["key"], o["value"])}) for o in d["options"]]})
@@ -175,9 +179,7 @@ class Project:
 
     def go_back(self, stage_key: str) -> None:
         """Redo a stage and everything after it."""
-        from mlos.guided.stages import STAGES
-
-        keys = [s.key for s in STAGES]
+        keys = [s.key for s in self.stages()]
         if stage_key not in keys:
             raise ValueError(f"Unknown stage '{stage_key}'. Stages: {', '.join(keys)}")
         for key in keys[keys.index(stage_key):]:

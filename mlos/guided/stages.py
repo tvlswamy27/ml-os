@@ -30,7 +30,16 @@ from sklearn.model_selection import (
 )
 
 from mlos.guided import report
-from mlos.guided.pipeline import SEED, build, clean_values, model_choices
+from mlos.guided.pipeline import (
+    NONE,
+    SEED,
+    build,
+    clean_values,
+    date_columns,
+    model_choices,
+    parse_dates,
+    text_columns,
+)
 from mlos.guided.project import Decision, Option, Outcome, Quiz, Step
 
 NAMES = {
@@ -38,7 +47,29 @@ NAMES = {
     "linear": "Linear model",
     "random_forest": "Random forest",
     "gradient_boosting": "Gradient boosting",
+    "kmeans": "K-means",
+    "gmm": "Gaussian mixture",
+    "agglomerative": "Hierarchical (Ward)",
+    "zscore": "Simple z-score rule",
+    "isolation_forest": "Isolation forest",
+    "lof": "Local outlier factor",
+    "naive": "Naive (repeat the last value)",
+    "seasonal_naive": "Seasonal naive (repeat the last cycle)",
+    "pca": "Principal components (PCA)",
 }
+
+GOALS = {
+    "predict": "Predict an answer for each row (a category or a number)",
+    "forecast": "Forecast a number over time",
+    "cluster": "Find natural groups, such as customer segments",
+    "anomaly": "Spot unusual rows, such as fraud or faults",
+    "reduce": "Simplify many columns into a few, to understand or plot them",
+}
+UNSUPERVISED = ("cluster", "anomaly", "reduce")
+
+
+def goal_of(project):
+    return project.values.get("goal", "predict")
 
 
 def options(*pairs):
@@ -54,8 +85,9 @@ def is_number(series):
 
 
 def modelling_rows(project):
-    """Rows with a known target, after the data quality decisions. The index is stable."""
-    frame = project.data.dropna(subset=[project.values["target"]])
+    """Rows with a known target (all rows when there is none), after the data quality decisions. The index is stable."""
+    target = project.values.get("target")
+    frame = project.data.dropna(subset=[target]) if target else project.data
     if project.values.get("drop_duplicates"):
         frame = frame.drop_duplicates()
     return clean_values(frame, project.values.get("spellings"), project.values.get("placeholders"))
@@ -105,7 +137,8 @@ def split_column(frame, target):
 
 
 def input_columns(project, frame):
-    skip = (project.values["target"], project.values.get("split_column"))
+    """Columns the model may learn from: never the answer, a reference column, or a file's train/test marker."""
+    skip = (project.values.get("target"), project.values.get("reference"), project.values.get("split_column"))
     return [c for c in frame.columns if c not in skip]
 
 
@@ -120,7 +153,10 @@ def target_values(project, frame):
 
 
 def split_rows(project):
+    """(training rows, test rows). Problems with no answer use every row and keep no test set."""
     frame = modelling_rows(project)
+    if goal_of(project) in UNSUPERVISED:
+        return frame, frame.iloc[0:0]
     test = frame.index.isin(project.values["test_rows"])
     return frame[~test], frame[test]
 
@@ -165,40 +201,98 @@ class Problem:
         frame = project.data
         columns = list(frame.columns)
         likely = ("target", "label", "churn", "class", "outcome", "price", "sales", "y")
-        guess = next((c for c in columns if c.lower() in likely), columns[-1])
+        named = next((c for c in columns if c.lower() in likely), None)
+        dates = date_columns(frame)
+        numbers = [c for c in columns if is_number(frame[c])]
+        if named:
+            goal, guess = "predict", named
+        elif dates and numbers:
+            goal, guess = "forecast", numbers[0]
+        else:
+            goal, guess = "predict", columns[-1]
+        why_goal = {
+            "predict": f"'{named}' looks like an outcome, so predicting it is the usual goal." if named
+                       else "Most projects predict a column. Choose another goal if you have no answer to learn from.",
+            "forecast": f"Your file has a date column ('{dates[0]}') and no obvious outcome, so forecasting looks likely."
+                        if dates else "",
+        }[goal]
         return Step(
             self.key, "Understand the problem",
-            "Agree what is being predicted before touching any model.",
+            "Agree what you want from the data before touching any model.",
             ([f"Your problem: {project.state['problem']}"] if project.state.get("problem") else []) +
             [f"Your file '{project.state['source']}' has {len(frame)} rows and {len(columns)} columns.",
              "Columns: " + ", ".join(columns)],
-            [Decision(
-                "target", "Which column do you want to predict?",
-                f"'{guess}' looks like the outcome (by its name or position). Only you know the real goal, so check it.",
-                column_options(columns), guess)],
-            "The 'target' is the answer the model learns to predict. Everything else is a possible input. "
-            "A good data scientist can finish this sentence first: 'We predict X, so that someone can do Y.'",
+            [
+                Decision("goal", "What do you want to do with this data?",
+                         "The goal decides everything that follows: which stages you see, which models are tried and how "
+                         "results are judged. " + why_goal,
+                         options(*GOALS.items()), goal),
+                Decision("target", "Which column is the answer? (the column to predict or forecast)",
+                         f"'{guess}' looks like the outcome (by its name or position). Only you know the real goal, so check it. "
+                         "If you chose to find groups, spot unusual rows or simplify the data, you do not need an answer: "
+                         "choose 'None', or choose a column you already trust. It is then never used for learning, only to "
+                         "check the results against.",
+                         [*column_options(columns), Option(NONE, "None: there is no answer column")], guess),
+            ],
+            "Different questions need different methods. Predicting needs a known answer to learn from. Finding groups, "
+            "spotting unusual rows and simplifying data need no answer at all. A good data scientist can finish this "
+            "sentence first: 'We do X with this data, so that someone can do Y.'",
         )
 
     def apply(self, project, choices):
-        target = choices["target"]
-        column = project.data[target].dropna()
-        unique = column.nunique()
-        if unique < 2:
-            raise ValueError(f"'{target}' has only one value, so there is nothing to predict.")
-        if not is_number(column) and unique > 20:
-            raise ValueError(f"'{target}' is text with {unique} different values. Choose a category or a number.")
+        # A step saved before goals existed has no goal decision: that was always "predict".
+        goal, target = choices.get("goal", "predict"), choices["target"]
+        needs_answer = goal in ("predict", "forecast")
+        if target == NONE and needs_answer:
+            raise ValueError("This goal needs an answer column. Choose the column to predict or forecast.")
+        reference = None
+        if target != NONE:
+            column = project.data[target].dropna()
+            unique = column.nunique()
+            if unique < 2:
+                raise ValueError(f"'{target}' has only one value, so there is nothing to learn from it.")
+            if goal == "predict" and not is_number(column) and unique > 20:
+                raise ValueError(f"'{target}' is text with {unique} different values. Choose a category or a number.")
+            if goal == "forecast" and not is_number(column):
+                raise ValueError(f"A forecast needs a number to forecast, and '{target}' is text.")
+            if goal == "forecast" and not date_columns(project.data.drop(columns=[target])):
+                raise ValueError("A forecast needs a date column, and none was found. Dates such as 2024-03-15 or "
+                                 "15 Mar 2024 work.")
+            if goal == "anomaly" and unique != 2:
+                raise ValueError(f"To check unusual rows against '{target}', it needs exactly two values (such as "
+                                 "normal and unusual). Choose 'None' or a yes/no column.")
+            if goal in ("cluster", "reduce") and unique > 20:
+                raise ValueError(f"'{target}' has {unique} different values, too many to compare with. Choose 'None' "
+                                 "or a column with fewer categories.")
+            if not needs_answer:
+                reference, target = target, None
+        else:
+            target = None
         project.values.clear()
-        project.values["target"] = target
+        project.values.update(goal=goal, target=target, reference=reference)
+        if goal == "forecast":
+            done = [f"Goal: forecast '{target}' over time."]
+        elif goal == "predict":
+            done = [f"Goal: predict '{target}'.", f"Target set to '{target}', with {project.data[target].nunique()} different values."]
+        else:
+            done = [f"Goal: {GOALS[goal].lower()}."]
+            done.append(f"'{reference}' is kept apart and used only to check the results." if reference
+                        else "No answer column. The results will be judged by how well they hold together.")
+        subject = {
+            "predict": f"Predicting '{target}' from {len(project.data.columns) - 1} other columns across {len(project.data)} records.",
+            "forecast": f"Forecasting '{target}' over time from {len(project.data)} records.",
+            "cluster": f"Finding natural groups among {len(project.data)} records described by {len(project.data.columns)} columns.",
+            "anomaly": f"Spotting unusual records among {len(project.data)}, described by {len(project.data.columns)} columns.",
+            "reduce": f"Simplifying {len(project.data.columns)} columns across {len(project.data)} records into a few new ones.",
+        }[goal]
         return Outcome(
-            [f"Target set to '{target}', with {unique} different values."],
+            done,
             [Quiz("What should you settle before choosing any algorithm?",
                   ["Which library is fastest", "What is predicted and what decision it supports",
                    "How many trees to use"], 1,
                   "The problem and its purpose decide the data, the metric and what 'good enough' means.")],
-            [(f"What problem did you solve?",
-              (f"{project.state['problem']} " if project.state.get("problem") else "") +
-              f"Predicting '{target}' from {len(project.data.columns) - 1} other columns across {len(project.data)} records.")],
+            [("What problem did you solve?",
+              (f"{project.state['problem']} " if project.state.get("problem") else "") + subject)],
         )
 
 
@@ -289,16 +383,17 @@ class Data:
     key = "data"
 
     def step(self, project):
-        target = project.values["target"]
+        target = project.values.get("target")
         frame = project.data
         findings = []
-        no_target = int(frame[target].isna().sum())
+        apart = [c for c in (target, project.values.get("reference")) if c]
+        no_target = int(frame[target].isna().sum()) if target else 0
         if no_target:
             findings.append(f"{no_target} rows have no '{target}' and cannot be used for learning.")
         duplicates = int(frame.duplicated().sum())
         findings.append(f"{duplicates} rows are exact duplicates.")
         inconsistent, coded = [], []
-        for column in frame.columns.drop(target):
+        for column in frame.columns.drop(apart):
             variants = spelling_variants(frame[column])
             if variants:
                 inconsistent.append(column)
@@ -312,10 +407,10 @@ class Data:
                 findings.append(
                     f"PROBLEM: '{column}' contains {shown} in {int(frame[column].isin(codes).sum())} rows, far from "
                     "all other values. This is usually a code for 'unknown', not a real measurement.")
-        missing = frame.drop(columns=[target]).isna().mean()
+        missing = frame.drop(columns=apart).isna().mean()
         for column, share in missing[missing > 0].items():
             findings.append(f"'{column}' is missing in {share:.1%} of rows.")
-        for column in frame.columns.drop(target):
+        for column in frame.columns.drop(apart):
             series = frame[column]
             if is_number(series):
                 findings.append(f"'{column}': number, {series.min():g} to {series.max():g}, middle value {series.median():g}")
@@ -378,6 +473,7 @@ class Split:
         column = split_column(frame, project.values["target"])
         findings = [f"There are {len(frame)} usable rows."]
         decisions = []
+        ordered = date_columns(frame.drop(columns=[c for c in (project.values["target"], column) if c]))
         size_why = "20% is a common balance: enough to measure reliably, while keeping most rows for learning."
         if column:
             held = int((frame[column].astype(str).str.strip().str.lower() == "test").sum())
@@ -390,9 +486,23 @@ class Split:
                 options(("file", f"Use the '{column}' column in the file"), ("random", "Make a new random split")),
                 "file"))
             size_why = "Only used if you choose a new random split. " + size_why
+        elif ordered:
+            findings.append(f"Your rows have a time order (date column: {', '.join(ordered)}). Real predictions are made "
+                            "about the future, so testing on the most recent rows is the honest check.")
+            findings.append("Cross-validation inside the training rows stays shuffled, so its scores are a little optimistic "
+                            "compared with the final test.")
+            decisions.append(Decision(
+                "method", "How should the test rows be chosen?",
+                "A random split lets the model peek at the future: it may train on rows from after some test rows. "
+                "Holding back the most recent rows mimics real use.",
+                options(("time", "Hold back the most recent rows"), ("random", "Make a random split")), "time"))
+            if len(ordered) > 1:
+                decisions.append(Decision(
+                    "order_by", "Which date column decides what is 'recent'?",
+                    "Rows are sorted by this column and the latest ones are locked away.",
+                    column_options(ordered), ordered[0]))
         else:
-            findings.append("The split is random. If your rows have a time order, a time-based split is better "
-                            "(not supported yet).")
+            findings.append("The split is random. If your rows have a time order, a time-based split is better.")
         decisions.append(Decision("test_size", "How much data should be held back for the final test?", size_why,
                                   options(("0.15", "15%"), ("0.2", "20%"), ("0.3", "30%")), "0.2"))
         return Step(
@@ -413,13 +523,32 @@ class Split:
             if labels.value_counts().min() < 5:
                 raise ValueError("Each category needs at least 5 rows. Combine or remove very rare categories.")
         notes = []
-        if choices.get("method") == "file":
+        method = choices.get("method")
+
+        def check_classes(kept, advice):
+            if labels is not None and (labels[kept].nunique() < labels.nunique() or labels[kept].value_counts().min() < 5):
+                raise ValueError(f"The training rows would have too few of some category. {advice}")
+
+        if method == "file":
             marked = frame[column].astype(str).str.strip().str.lower() == "test"
             train, test = frame.index[~marked], frame.index[marked]
-            if labels is not None and (labels[~marked].nunique() < labels.nunique() or labels[~marked].value_counts().min() < 5):
-                raise ValueError("The file's training rows have too few of some category. Choose a random split.")
+            check_classes(~marked, "Choose a random split.")
             how = f"Used the file's own '{column}' column"
             del choices["test_size"]  # not used, so not recorded
+        elif method == "time":
+            ordered = date_columns(frame.drop(columns=[c for c in (project.values["target"], column) if c]))
+            by = choices.get("order_by") or ordered[0]
+            when = parse_dates(frame[by])
+            if when.isna().mean() > 0.1:
+                raise ValueError(f"More than 10% of the dates in '{by}' could not be read. Choose a random split.")
+            size = float(choices["test_size"])
+            order = frame.index[np.argsort(when.to_numpy(), kind="stable")]
+            cut = len(order) - max(1, round(len(order) * size))
+            train, test = order[:cut], order[cut:]
+            check_classes(frame.index.isin(train), "Choose a random split.")
+            notes.append(f"Rows are ordered by '{by}'. The test rows are the most recent ones, so the model is tested on "
+                         "the future of what it learned from.")
+            how = f"Held back the most recent {size:.0%} of rows by '{by}'"
         else:
             size = float(choices["test_size"])
             train, test = train_test_split(frame.index, test_size=size, random_state=SEED, stratify=labels)
@@ -427,11 +556,17 @@ class Split:
                 notes.append("The split is stratified: both parts have the same mix of outcomes.")
             how = f"Held out a random {size:.0%}"
         project.values["test_rows"] = [int(i) for i in test]
+        quizzes = [Quiz("Why split BEFORE filling missing values or scaling?",
+                        ["So test rows cannot influence what the model learns", "It runs faster", "Scaling needs fewer rows"], 0,
+                        "Even an average computed with test rows leaks information into training.")]
+        if method == "time":
+            quizzes.append(Quiz("Why test on the most recent rows instead of a random sample?",
+                                ["It is quicker to compute", "A random split lets the model learn from the future",
+                                 "Recent rows are always cleaner"], 1,
+                                "In real use you only know the past. A random split mixes future rows into training."))
         return Outcome(
             [f"{len(train)} rows for training, {len(test)} locked away for the final test.", *notes],
-            [Quiz("Why split BEFORE filling missing values or scaling?",
-                  ["So test rows cannot influence what the model learns", "It runs faster", "Scaling needs fewer rows"], 0,
-                  "Even an average computed with test rows leaks information into training.")],
+            quizzes,
             [("How did you validate the model?",
               f"{how} as an untouched test set and used cross-validation on the rest.")],
         )
@@ -442,22 +577,26 @@ class Prepare:
 
     def step(self, project):
         train, _ = split_rows(project)
-        target = project.values["target"]
-        y = target_values(project, train)
-        drops, findings, reasons = [], [], []
+        supervised = goal_of(project) == "predict"
+        y = target_values(project, train) if supervised else None
         columns = input_columns(project, train)
+        dates = date_columns(train[columns])
+        texts = [c for c in text_columns(train[columns]) if c not in dates]
+        drops, findings, reasons = [], [], []
         for column in columns:
             series = train[column]
             unique = series.nunique()
             reason = None
             if unique <= 1:
                 reason = "has a single value, so it carries no information"
+            elif column in dates or column in texts:
+                continue
             elif not is_number(series) and unique > max(50, 0.5 * len(train)):
                 reason = "is nearly unique per row (an ID or free text)"
             elif (is_number(series) and unique == len(train) and (series.dropna() % 1 == 0).all()
                   and any(word in column.lower() for word in ("id", "index", "unnamed"))):
                 reason = "is a row identifier"
-            elif project.values["task"] == "binary" and is_number(series) and unique > 2:
+            elif supervised and project.values["task"] == "binary" and is_number(series) and unique > 2:
                 filled = series.fillna(series.median())
                 strength = roc_auc_score(y, filled)
                 if max(strength, 1 - strength) > 0.98:
@@ -466,40 +605,71 @@ class Prepare:
                 drops.append(column)
                 reasons.append(f"'{column}' {reason}")
         findings += reasons or ["No identifier, constant or suspicious columns were found."]
-        if project.values["task"] == "binary":
+        if dates:
+            findings.append(f"Date columns: {', '.join(dates)}. A date as text is useless to a model, but its year, month "
+                            "and weekday are not.")
+        if texts:
+            findings.append(f"Free-text columns: {', '.join(texts)}. Their words can be counted and weighted (TF-IDF) "
+                            "so the model can learn from what was written.")
+        if supervised and project.values["task"] == "binary":
             findings.append(f"In the training data, {y.mean():.1%} of rows are '{project.values['positive']}'.")
         gaps = int(train[columns].isna().sum().sum())
-        findings.append(f"{gaps} missing input values in the training data.")
+        findings.append(f"{gaps} missing input values in the {'training ' if supervised else ''}data.")
+        decisions = [
+            Decision("drop", "Which columns should be left out?",
+                     "; ".join(reasons) or "Nothing stands out. Drop any column you would not know at prediction time.",
+                     column_options(columns), drops, multiple=True),
+        ]
+        if dates:
+            decisions.append(Decision(
+                "dates", "Which date columns should become year, month and weekday features?",
+                "A date column left unused is dropped. Turned into parts, it lets the model see seasons and trends.",
+                column_options(dates), dates, multiple=True))
+        if texts:
+            decisions.append(Decision(
+                "texts", "Which text columns should be turned into word features?",
+                "Each of the most useful words becomes a column, weighted by how special it is to that row. "
+                "A text column left unused is dropped.",
+                column_options(texts), texts, multiple=True))
+        decisions += [
+            Decision("numeric_impute", "How should missing numbers be filled?",
+                     "The median is not pulled around by extreme values.",
+                     options(("median", "Median (middle value)"), ("mean", "Mean (average)")), "median"),
+            Decision("categorical_impute", "How should missing text values be filled?",
+                     "Labelling them keeps the fact that they were missing, which can itself be informative.",
+                     options(("label_missing", "Mark as '(missing)'"), ("most_frequent", "Use the most common value")),
+                     "label_missing"),
+        ]
         return Step(
             self.key, "Prepare the data",
             "Remove what should not be used and handle gaps.",
-            findings,
-            [
-                Decision("drop", "Which columns should be left out?",
-                         "; ".join(reasons) or "Nothing stands out. Drop any column you would not know at prediction time.",
-                         column_options(columns), drops, multiple=True),
-                Decision("numeric_impute", "How should missing numbers be filled?",
-                         "The median is not pulled around by extreme values.",
-                         options(("median", "Median (middle value)"), ("mean", "Mean (average)")), "median"),
-                Decision("categorical_impute", "How should missing text values be filled?",
-                         "Labelling them keeps the fact that they were missing, which can itself be informative.",
-                         options(("label_missing", "Mark as '(missing)'"), ("most_frequent", "Use the most common value")),
-                         "label_missing"),
-            ],
+            findings, decisions,
             "Models need numbers with no gaps. Text categories become one column per value (one-hot encoding). "
-            "Numbers are scaled to similar ranges so a linear model treats them fairly. All of this is learned "
-            "from training rows only, inside the pipeline.",
+            "Numbers are scaled to similar ranges so no column wins just by having bigger units. All of this is learned "
+            f"from {'training rows only' if supervised else 'your rows'}, inside the pipeline.",
         )
 
     def apply(self, project, choices):
         train, _ = split_rows(project)
-        keep = [c for c in input_columns(project, train) if c not in choices["drop"]]
+        supervised = goal_of(project) == "predict"
+        columns = input_columns(project, train)
+        found_dates = date_columns(train[columns])
+        found_texts = [c for c in text_columns(train[columns]) if c not in found_dates]
+        dropped = set(choices["drop"])
+        dates = [c for c in choices.get("dates", []) if c in found_dates and c not in dropped]
+        texts = [c for c in choices.get("texts", []) if c in found_texts and c not in dropped]
+        # A date or text column that was not turned into features cannot be used as it is.
+        unused = (set(found_dates) | set(found_texts)) - set(dates) - set(texts)
+        keep = [c for c in columns if c not in dropped and c not in unused]
         if not keep:
             raise ValueError("At least one input column is needed.")
         numeric = [c for c in keep if is_number(train[c])]
+        categorical = [c for c in keep if c not in numeric and c not in dates and c not in texts]
         project.values["config"] = {
             "numeric": numeric,
-            "categorical": [c for c in keep if c not in numeric],
+            "categorical": categorical,
+            "dates": dates,
+            "texts": texts,
             "ratios": [],
             "numeric_impute": choices["numeric_impute"],
             "categorical_impute": choices["categorical_impute"],
@@ -508,18 +678,34 @@ class Prepare:
             "spellings": project.values.get("spellings", {}),
             "placeholders": project.values.get("placeholders", {}),
         }
-        dropped = ", ".join(choices["drop"]) or "none"
+        left_out = ", ".join([*choices["drop"], *sorted(unused)]) or "none"
+        done = [f"Left out: {left_out}.",
+                f"{len(numeric)} number columns will be filled and scaled.",
+                f"{len(categorical)} text columns will be filled and one-hot encoded."]
+        if dates:
+            done.append(f"{len(dates)} date column(s) become year, month and weekday: {', '.join(dates)}.")
+        if texts:
+            done.append(f"{len(texts)} text column(s) become word features: {', '.join(texts)}.")
+        quizzes = [Quiz("Why drop a customer ID column?",
+                        ["IDs are too large", "The model could memorise individuals instead of learning patterns",
+                         "One-hot encoding cannot read it"], 1,
+                        "An ID says nothing about a new customer, so anything learned from it will not carry over.")]
+        if not supervised:
+            quizzes.append(Quiz("Income is in rupees (tens of thousands) and age is in years. Grouping rows by distance without "
+                                "scaling, which column decides the groups?",
+                                ["Age, because it is more important", "Income, because its numbers are far bigger",
+                                 "Neither, distance ignores units"], 1,
+                                "Distance adds up raw differences, so the column with the biggest numbers dominates. "
+                                "Scaling puts every column on the same footing."))
         return Outcome(
-            [f"Dropped: {dropped}.",
-             f"{len(numeric)} number columns will be filled and scaled.",
-             f"{len(keep) - len(numeric)} text columns will be filled and one-hot encoded."],
-            [Quiz("Why drop a customer ID column?",
-                  ["IDs are too large", "The model could memorise individuals instead of learning patterns",
-                   "One-hot encoding cannot read it"], 1,
-                  "An ID says nothing about a new customer, so anything learned from it will not carry over.")],
+            done,
+            quizzes,
             [("How did you prepare the data?",
-              f"Dropped {dropped}; filled numbers with the {choices['numeric_impute']}; scaled them; one-hot encoded "
-              "text. All steps are fitted on training data inside a pipeline, which prevents leakage.")],
+              f"Left out {left_out}; filled numbers with the {choices['numeric_impute']}; scaled them; one-hot encoded "
+              "text categories" + ("; turned dates into year, month and weekday" if dates else "")
+              + ("; turned free text into word features" if texts else "")
+              + (". All steps are fitted on training data inside a pipeline, which prevents leakage."
+                 if supervised else ". All steps are fitted inside one pipeline, so new rows are treated the same way."))],
         )
 
 
@@ -733,7 +919,7 @@ class Evaluate:
 
         importance = permutation_importance(
             pipeline, test, y_test, n_repeats=10, random_state=SEED, scoring=METRICS[main][0])
-        used = set(values["config"]["numeric"] + values["config"]["categorical"])
+        used = set(values["config"]["numeric"] + values["config"]["categorical"] + values["config"]["dates"] + values["config"]["texts"])
         ranked = sorted(((float(m), c) for c, m in zip(test.columns, importance.importances_mean) if c in used),
                         reverse=True)
         top = [c for m, c in ranked if m > 0][:5]

@@ -292,3 +292,15 @@
 
 .gd-quiz > .gd-secondary { margin-top: 1rem; }
 .gd-explain { margin-bottom: 0; }
+
+/* Goals on the home page, and charts */
+.gd-goals { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.6rem; list-style: none; padding: 0; margin: 0 0 1.4rem; }
+.gd-goals li { padding: 0.45rem 1rem; border-radius: 99px; background: #fff; box-shadow: inset 0 0 0 2px var(--b); color: #4b5563; font-size: 0.92rem; }
+.gd-goals b { color: var(--c); }
+.gd-chart { width: 100%; height: auto; display: block; overflow: visible; }
+.gd-plot-area { fill: var(--s); stroke: #e5e7eb; stroke-width: 1; }
+.gd-tick-label { font-size: 10px; fill: #6b7280; }
+.gd-marker { stroke: #9ca3af; stroke-width: 1.4; stroke-dasharray: 4 4; }
+.gd-axis-note { margin: 0.5rem 0 0; color: #6b7280; font-size: 0.85rem; }
+.gd-legend { display: flex; flex-wrap: wrap; gap: 0.4rem 1.1rem; list-style: none; padding: 0; margin: 0.6rem 0 0; font-size: 0.88rem; color: #374151; }
+.gd-legend li { display: inline-flex; align-items: center; gap: 0.4rem; }

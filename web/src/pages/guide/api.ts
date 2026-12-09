@@ -17,6 +17,16 @@ export interface Decision {
   multiple: boolean;
 }
 export interface Quiz { question: string; options: string[]; answer: number; explanation: string; traps?: string[]; again?: Quiz }
+export interface ScatterPlot { kind: "scatter"; groups: string[]; points: [number, number, number][] }
+export interface LinesPlot {
+  kind: "lines";
+  x: string[];
+  note: string;
+  marker: number | null;
+  series: { name: string; values: (number | null)[]; style: "solid" | "dashed" | "dotted" }[];
+}
+export type Plot = ScatterPlot | LinesPlot;
+export type Goal = "predict" | "forecast" | "cluster" | "anomaly" | "reduce";
 export interface Done {
   title: string;
   findings: string[];
@@ -26,6 +36,7 @@ export interface Done {
 export interface ProjectView {
   id: string;
   name: string;
+  goal: Goal;
   stages: { key: string; done: boolean }[];
   current: string | null;
   step: { key: string; title: string; goal: string; findings: string[]; decisions: Decision[]; learn: string; lesson: Slide[]; guess: Guess | null; demo: Demo | null; story: Story | null } | null;
@@ -35,6 +46,8 @@ export interface ProjectView {
   metric: string | null;
   metrics: Record<string, number>;
   importance: [string, number][];
+  importance_label: string;
+  plots: Record<string, Plot>;
 }
 export interface ProjectSummary { id: string; name: string; done: number; total: number }
 

@@ -1,7 +1,7 @@
 import * as React from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowLeft, ArrowRight, Check, GraduationCap, HelpCircle, Lightbulb, Sparkles, X } from "lucide-react";
-import type { Decision, Guess, ProjectView, Quiz, Slide } from "./api";
+import type { Decision, Guess, LinesPlot, Plot, ProjectView, Quiz, ScatterPlot, Slide } from "./api";
 import { item, list } from "./theme";
 
 /** The teacher: a few short slides, each with a real-world example on request and words to know. */
@@ -246,47 +246,158 @@ const Bar: React.FC<{ label: string; value: number; share: number; strong?: bool
   </div>
 );
 
+const PALETTE = ["#6d28d9", "#0e7490", "#c2410c", "#4d7c0f", "#be185d", "#1d4ed8", "#b45309", "#0f766e", "#b91c1c"];
+const W = 420;
+const H = 260;
+const PAD = 22;
+const shown = (v: number) => (Math.abs(v) >= 1000 ? Math.round(v).toLocaleString() : v.toPrecision(3));
+
+const Legend: React.FC<{ items: { name: string; color: string; dash?: string }[] }> = ({ items }) => (
+  <ul className="gd-legend">
+    {items.map((i) => (
+      <li key={i.name}>
+        <svg width="26" height="10" aria-hidden><line x1="0" y1="5" x2="26" y2="5" stroke={i.color} strokeWidth="3" strokeDasharray={i.dash} strokeLinecap="round" /></svg>
+        {i.name}
+      </li>
+    ))}
+  </ul>
+);
+
+/** Rows drawn in two dimensions, coloured by group. */
+export const ScatterChart: React.FC<{ plot: ScatterPlot }> = ({ plot }) => {
+  const xs = plot.points.map((p) => p[0]);
+  const ys = plot.points.map((p) => p[1]);
+  const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+  const sx = (v: number) => PAD + ((v - x0) / (x1 - x0 || 1)) * (W - 2 * PAD);
+  const sy = (v: number) => H - PAD - ((v - y0) / (y1 - y0 || 1)) * (H - 2 * PAD);
+  return (
+    <div>
+      <svg viewBox={`0 0 ${W} ${H}`} className="gd-chart" role="img" aria-label="Your rows drawn in two dimensions, coloured by group">
+        <rect x={PAD} y={PAD} width={W - 2 * PAD} height={H - 2 * PAD} className="gd-plot-area" />
+        {plot.points.map(([x, y, g], i) => (
+          <circle key={i} cx={sx(x)} cy={sy(y)} r={g > 0 && plot.groups.length === 2 && plot.groups[1] === "Unusual" ? 5 : 3.4}
+            fill={PALETTE[g % PALETTE.length]} fillOpacity={0.7} />
+        ))}
+      </svg>
+      <p className="gd-axis-note">The two directions that show the most variation. Distances are only approximate.</p>
+      {plot.groups.length > 1 && <Legend items={plot.groups.map((name, i) => ({ name, color: PALETTE[i % PALETTE.length] }))} />}
+    </div>
+  );
+};
+
+/** One or more lines over a shared axis, with gaps where a series has no value. */
+export const LineChart: React.FC<{ plot: LinesPlot }> = ({ plot }) => {
+  const all = plot.series.flatMap((s) => s.values).filter((v): v is number => v !== null);
+  const [lo, hi] = [Math.min(...all), Math.max(...all)];
+  const n = plot.x.length;
+  const sx = (i: number) => PAD + 22 + (n === 1 ? 0.5 : i / (n - 1)) * (W - 2 * PAD - 22);
+  const sy = (v: number) => H - PAD - ((v - lo) / (hi - lo || 1)) * (H - 2 * PAD);
+  const dash = { solid: undefined, dashed: "7 5", dotted: "2 5" } as const;
+  const path = (values: (number | null)[]) => {
+    let d = "";
+    let pen = false;
+    values.forEach((v, i) => {
+      if (v === null) { pen = false; return; }
+      d += `${pen ? "L" : "M"}${sx(i).toFixed(1)},${sy(v).toFixed(1)}`;
+      pen = true;
+    });
+    return d;
+  };
+  const ticks = n > 1 ? [0, Math.floor((n - 1) / 2), n - 1] : [0];
+  return (
+    <div>
+      <svg viewBox={`0 0 ${W} ${H + 14}`} className="gd-chart" role="img" aria-label={plot.note}>
+        <rect x={PAD + 22} y={PAD} width={W - 2 * PAD - 22} height={H - 2 * PAD} className="gd-plot-area" />
+        <text x={PAD + 18} y={PAD + 4} textAnchor="end" className="gd-tick-label">{shown(hi)}</text>
+        <text x={PAD + 18} y={H - PAD} textAnchor="end" className="gd-tick-label">{shown(lo)}</text>
+        {plot.marker !== null && plot.marker > 0 && (
+          <g>
+            <line x1={sx(plot.marker)} x2={sx(plot.marker)} y1={PAD} y2={H - PAD} className="gd-marker" />
+            <text x={sx(plot.marker) - 4} y={PAD + 12} textAnchor="end" className="gd-tick-label">test starts</text>
+          </g>
+        )}
+        {plot.series.map((s, i) => (
+          <path key={s.name} d={path(s.values)} fill="none" stroke={PALETTE[i % PALETTE.length]} strokeWidth={2.4}
+            strokeDasharray={dash[s.style]} strokeLinecap="round" strokeLinejoin="round" />
+        ))}
+        {plot.series.length === 1 && plot.series[0].values.map((v, i) => v !== null && n <= 14 && (
+          <circle key={i} cx={sx(i)} cy={sy(v)} r={3.5} fill={PALETTE[0]} />
+        ))}
+        {ticks.map((i) => (
+          <text key={i} x={sx(i)} y={H + 6} textAnchor={i === 0 ? "start" : i === n - 1 ? "end" : "middle"} className="gd-tick-label">
+            {plot.x[i]}
+          </text>
+        ))}
+      </svg>
+      {plot.note && <p className="gd-axis-note">{plot.note}</p>}
+      {plot.series.length > 1 && (
+        <Legend items={plot.series.map((s, i) => ({ name: s.name, color: PALETTE[i % PALETTE.length], dash: dash[s.style] }))} />
+      )}
+    </div>
+  );
+};
+
+const PlotCard: React.FC<{ plot: Plot; title: string }> = ({ plot, title }) => (
+  <section className="gd-card">
+    <h3>{title}</h3>
+    {plot.kind === "scatter" ? <ScatterChart plot={plot} /> : <LineChart plot={plot} />}
+  </section>
+);
+
+// Scores shown as a ring when they are shares between 0 and 1; everything else is shown as a number.
+const RINGS = new Set(["average_precision", "precision", "recall", "f1", "roc_auc", "macro_f1", "accuracy", "r2",
+  "explained_variance", "stability", "flagged_share"]);
+
 /** Animated pictures for the stages that produce numbers. */
 export const Visual: React.FC<{ stage: string; view: ProjectView }> = ({ stage, view }) => {
-  if (stage === "model" && view.scores.length) {
+  const plot = view.plots?.[stage];
+  if (stage === "model" && (view.scores.length || plot)) {
     const top = Math.max(...view.scores.map((s) => Math.abs(s.score))) || 1;
     const lower = view.metric === "mae" || view.metric === "rmse";
     return (
-      <section className="gd-card">
-        <h3>Model race <small>{lower ? "shorter is better" : "longer is better"}</small></h3>
-        {view.scores.map((s) => (
-          <Bar key={s.name} label={s.name} value={s.score} share={Math.abs(s.score) / top} strong={s.chosen} />
-        ))}
-      </section>
+      <>
+        {view.scores.length > 0 && (
+          <section className="gd-card">
+            <h3>Model race <small>{lower ? "shorter is better" : "longer is better"}</small></h3>
+            {view.scores.map((s) => (
+              <Bar key={s.name} label={s.name} value={s.score} share={Math.abs(s.score) / top} strong={s.chosen} />
+            ))}
+          </section>
+        )}
+        {plot && <PlotCard plot={plot} title="The picture" />}
+      </>
     );
   }
   if (stage === "evaluate" && Object.keys(view.metrics).length) {
     const used = view.importance.filter(([, v]) => v > 0).slice(0, 6);
     const top = used[0]?.[1] || 1;
     return (
-      <section className="gd-card">
-        <h3>Final exam results</h3>
-        <div className="gd-rings">
-          {Object.entries(view.metrics).map(([name, value]) => {
-            const unit = !["mae", "rmse"].includes(name) && value >= 0 && value <= 1;
-            return (
-              <figure key={name}>
-                {unit && (
-                  <svg viewBox="0 0 42 42">
-                    <circle cx="21" cy="21" r="17" />
-                    <motion.circle cx="21" cy="21" r="17" className="fill" initial={{ pathLength: 0 }}
-                      animate={{ pathLength: value }} transition={{ duration: 1.2, ease: "easeOut" }} />
-                  </svg>
-                )}
-                <b>{unit ? `${Math.round(value * 100)}%` : value.toPrecision(3)}</b>
-                <figcaption>{name.replace(/_/g, " ")}</figcaption>
-              </figure>
-            );
-          })}
-        </div>
-        {used.length > 0 && <h4>What the model relies on</h4>}
-        {used.map(([name, value]) => <Bar key={name} label={name} value={value} share={value / top} />)}
-      </section>
+      <>
+        <section className="gd-card">
+          <h3>Final exam results</h3>
+          <div className="gd-rings">
+            {Object.entries(view.metrics).map(([name, value]) => {
+              const unit = RINGS.has(name) && value >= 0 && value <= 1;
+              return (
+                <figure key={name}>
+                  {unit && (
+                    <svg viewBox="0 0 42 42">
+                      <circle cx="21" cy="21" r="17" />
+                      <motion.circle cx="21" cy="21" r="17" className="fill" initial={{ pathLength: 0 }}
+                        animate={{ pathLength: value }} transition={{ duration: 1.2, ease: "easeOut" }} />
+                    </svg>
+                  )}
+                  <b>{unit ? `${Math.round(value * 100)}%` : shown(value)}</b>
+                  <figcaption>{name.replace(/_/g, " ")}</figcaption>
+                </figure>
+              );
+            })}
+          </div>
+          {used.length > 0 && <h4>{view.importance_label}</h4>}
+          {used.map(([name, value]) => <Bar key={name} label={name} value={value} share={value / top} />)}
+        </section>
+        {plot && <PlotCard plot={plot} title={plot.kind === "lines" ? "Forecast and what happened" : "The picture"} />}
+      </>
     );
   }
   return null;
