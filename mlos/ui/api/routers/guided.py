@@ -25,7 +25,7 @@ from pydantic import BaseModel
 
 from mlos.guided import lessons, report
 from mlos.guided.project import STATE_FILE, Project
-from mlos.guided.stages import NAMES, STAGES
+from mlos.guided.stages import NAMES
 
 from .. import models
 from .auth import get_current_user
@@ -35,7 +35,7 @@ router = APIRouter(prefix="/api/guided", tags=["guided"])
 MAX_UPLOAD = 5 * 1024 * 1024
 MAX_PROJECTS = 20
 DOCUMENTS = ("report.docx", "interview_notes.docx")
-DOWNLOADS = (*DOCUMENTS, "config.json", "train.py", "pipeline_steps.py", "model.joblib")
+DOWNLOADS = (*DOCUMENTS, "config.json", "train.py", "pipeline_steps.py", "timeseries_steps.py", "model.joblib", "results.csv")
 _locks: dict[str, threading.Lock] = defaultdict(threading.Lock)
 
 
@@ -82,16 +82,19 @@ def view(project_id: str, project: Project) -> dict:
     return {
         "id": project_id,
         "name": project.state.get("name") or project.state["source"],
-        "stages": [{"key": s.key, "done": s.key in history} for s in STAGES],
+        "goal": values.get("goal", "predict"),
+        "stages": [{"key": s.key, "done": s.key in history} for s in project.stages()],
         "current": current.key if current else None,
         "step": asdict(step) if step else None,
         "history": history,
         "quiz": project.state["quiz"],
-        "scores": [{"name": NAMES[k], "score": v[0], "chosen": k == values.get("model")}
+        "scores": [{"name": NAMES.get(k, k), "score": v[0], "chosen": k == values.get("model")}
                    for k, v in values.get("scores", {}).items()],
         "metric": values.get("metric"),
         "metrics": values.get("metrics", {}),
         "importance": values.get("importance", []),
+        "importance_label": values.get("importance_label", "What the model relies on"),
+        "plots": values.get("plots", {}),
     }
 
 
@@ -155,7 +158,7 @@ def list_projects(user: models.User = Depends(get_current_user)):
                 "id": folder.name,
                 "name": project.state.get("name") or project.state["source"],
                 "done": len(project.state["history"]),
-                "total": len(STAGES),
+                "total": len(project.stages()),
             })
     return found
 

@@ -3,7 +3,6 @@
 import textwrap
 
 from mlos.guided.project import Project
-from mlos.guided.stages import STAGES
 
 
 class Quit(Exception):
@@ -74,8 +73,9 @@ def run(project: Project):
     say("Type q at any prompt to stop. Your progress is saved after every stage.")
     try:
         while (stage := project.current_stage()) is not None:
-            number = STAGES.index(stage) + 1
-            say(f"\n{'=' * 100}\nSTAGE {number} of {len(STAGES)}")
+            stages = project.stages()
+            number = stages.index(stage) + 1
+            say(f"\n{'=' * 100}\nSTAGE {number} of {len(stages)}")
             step = project.current_step()
             say(f"{step.title.upper()}\n{step.goal}\n")
             for slide in step.lesson:

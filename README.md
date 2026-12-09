@@ -45,10 +45,21 @@ pip install -e .
 mlos guide my_project --data churn.csv
 ```
 
-PrismPath walks through nine stages: problem, task and metric, data, test split, preparation, features,
-models, evaluation and recommendation. At each one it explains the idea, shows what it found,
-recommends a decision and waits for yours, then asks a question to check understanding. It finishes
-with a report and interview notes (Word), a retraining script and a model (`--predict new.csv`).
+Stage 1 asks what you want to do with the data, and the answer decides the stages that follow:
+
+| Goal | Stages | Judged by |
+|---|---|---|
+| **Predict** a category or a number | nine: problem, success, data, test split, preparation, features, models, evaluation, recommendation | held-out test set, cross-validation, baseline |
+| **Forecast** a number over time | eight: the above without preparation, with a time-ordered test set and rolling forecasts | rolling forecasts against a naive forecast (MAE, RMSE, MASE) |
+| **Find groups** (clustering) | seven: problem, success, data, preparation, grouping methods, check the groups, recommendation | silhouette score, stability, plain-language group profiles |
+| **Spot unusual rows** (anomalies) | seven, as above | known examples if you have them, else stability; reasons for every flagged row |
+| **Simplify columns** (PCA) | seven, as above | variation kept, reconstruction error, loadings |
+
+Dates become year, month and weekday features, free-text columns become word features (TF-IDF), and a
+file with dates can be tested on its most recent rows. At each stage PrismPath explains the idea, shows what it
+found, recommends a decision and waits for yours, then asks a question to check understanding. It finishes
+with a report and interview notes (Word), a script that refits the model, the model, and a results file
+(`--predict new.csv` applies it to new rows or, for forecasts, forecasts from newer history).
 
 **In the browser:** build the web app once, start the server, and open http://localhost:8000/guide
 (use `localhost`, not `127.0.0.1`, so the login cookie works):
@@ -58,7 +69,8 @@ cd web; npm install; npm run build; cd ..
 python -m uvicorn mlos.ui.api.main:app --port 8000
 ```
 
-Currently CSV files, classification and regression. Deployment and monitoring are not built yet.
+CSV files only (5 MB), tabular data. Not covered: images, audio, deep learning, recommenders, survival analysis,
+multi-label targets, forecasting with outside factors, hyperparameter tuning, deployment and monitoring.
 
 ---
 

@@ -6,6 +6,27 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ---
 
+## [Unreleased]
+
+### Added
+- Guided projects choose a goal in stage 1: predict, forecast, find groups, spot unusual rows, or simplify columns.
+  Each goal has its own stages, models, metrics, lessons, stories, quizzes and exports (`mlos/guided/flows.py`).
+- Clustering (K-means, Gaussian mixture, hierarchical) compared by silhouette score and stability, with group profiles.
+- Anomaly detection (z-score baseline, isolation forest, local outlier factor) with reasons for each flagged row; an
+  optional reference column is used only to check the results.
+- Dimensionality reduction (PCA) with a variance curve, loadings and reconstruction error.
+- Forecasting (naive, seasonal naive, linear and boosted models on lags and calendar signals) with a time-ordered test
+  set, rolling forecasts and a forecast file.
+- Date columns become year, month and weekday features; free-text columns become TF-IDF word features; files with a
+  date can be tested on their most recent rows.
+- Line and scatter charts on the model and evaluation screens; goal-specific "use on new data" and downloads.
+
+### Changed
+- Stage 1 now asks for the goal as well as the target column (the target can be "None").
+- Free-text and date columns are no longer dropped as identifiers; they are offered as features instead.
+
+---
+
 ## [v3.6.0] - 2026-08-11
 
 ### Added

@@ -41,7 +41,7 @@ def facts(project):
         "problem": problem.rstrip(". "),
         "rows": len(project.data),
         "cols": len(project.data.columns),
-        "target": values.get("target", "the target"),
+        "target": values.get("target") or "the target",
         "values": values,
     }
 
@@ -58,6 +58,15 @@ def rare_share(project):
 
 
 def lesson(key, project):
+    goal = project.values.get("goal", "predict")
+    if goal != "predict":
+        custom = lessons_goals.lesson(goal, key, project)
+        if custom:
+            return custom
+    return [*lesson_for_prediction(key, project), *lessons_goals.lesson_extra(project, key)]
+
+
+def lesson_for_prediction(key, project):
     f = facts(project)
     t = f["target"]
     rare = rare_share(project)
@@ -79,6 +88,12 @@ def lesson(key, project):
                   "A clue is only useful if you would know it at the moment you need the prediction. If a column is filled "
                   "in after the outcome happens, it is cheating, and we will meet that problem again in the data stage.",
                   "Guessing tomorrow's weather by reading tomorrow's newspaper is not forecasting.", ("data leakage",)),
+            slide("Not every question has an answer column",
+                  "Predicting needs a column of known answers. Forecasting predicts a number over time. But sometimes you have "
+                  "no answers at all, and want to find groups, spot unusual rows, or simplify many columns into a few. Choose "
+                  "the goal that matches your question, and PrismPath changes the stages to fit.",
+                  "‘Which customers will leave?’ needs past answers. ‘What kinds of customer do we have?’ does not.",
+                  ()),
         ]
 
     if key == "task":
@@ -299,7 +314,7 @@ def hint(decision_key, value):
 # Second layer of teaching: simpler wording, real-world stories, live demos and mistake coaching.
 # ---------------------------------------------------------------------------------------------
 
-VERSION = 2  # bump when the teaching content changes shape, so saved steps pick it up
+VERSION = 3  # bump when the teaching content changes shape, so saved steps pick it up
 
 # The same slides in one or two very plain sentences (shown by "I didn't get it" and in beginner mode).
 SIMPLE = {
@@ -331,6 +346,7 @@ SIMPLE = {
     "From numbers to a decision": "A score only matters if it leads to a decision.",
     "Patterns are not causes": "Two things moving together does not mean one makes the other happen.",
     "Say the limits out loud": "Be honest about what you did not do. It shows you understand what you did.",
+    "Not every question has an answer column": "Sometimes there are no answers to learn from. Then you can find groups, odd rows or a simpler view.",
 }
 
 _plain = slide
@@ -414,14 +430,15 @@ STORIES = {
 }
 
 
-def story(key):
-    return STORIES.get(key)
+def story(key, project=None):
+    goal = project.values.get("goal", "predict") if project is not None else "predict"
+    return lessons_goals.STORIES.get((goal, key)) or STORIES.get(key)
 
 
 def demo(key, project):
     """Data for a live demo on this stage, or None."""
     values = project.values
-    if key == "split":
+    if key == "split" and values.get("goal", "predict") == "predict":
         target = values.get("target")
         rows = int(project.data[target].notna().sum()) if target in project.data else len(project.data)
         return {"kind": "folds", "rows": rows}
@@ -517,3 +534,7 @@ def coach_quiz(quiz):
         if quiz["question"].startswith(start):
             return {**quiz, **extra}
     return quiz
+
+
+# Teaching for the goals beyond ordinary prediction. Imported last because it adds to the tables above.
+from mlos.guided import lessons_goals  # noqa: E402

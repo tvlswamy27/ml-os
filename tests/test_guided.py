@@ -87,7 +87,7 @@ def test_go_back_and_invalid_choice(tmp_path):
 
 def test_terminal_pauses_and_resumes(tmp_path, monkeypatch, capsys):
     project = Project.create(tmp_path / "p", make_data(tmp_path, "binary"))
-    answers = iter(["", "2", "", "q"])  # accept target, answer quiz, next stage, quit
+    answers = iter(["", "", "2", "", "q"])  # accept goal, accept target, answer quiz, next stage, quit
     monkeypatch.setattr("builtins.input", lambda _: next(answers))
     terminal.run(project)
     assert Project(tmp_path / "p").current_stage().key == "task"

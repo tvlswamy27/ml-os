@@ -2,7 +2,7 @@ import * as React from "react";
 import { useNavigate } from "react-router-dom";
 import { AnimatePresence, MotionConfig, motion } from "framer-motion";
 import { ArrowLeft, ArrowRight, Check, Download, LayoutGrid, LogOut, RotateCcw, Sparkles, Trash2, Upload } from "lucide-react";
-import { guideApi, type ProjectSummary, type ProjectView } from "./api";
+import { guideApi, type Goal, type ProjectSummary, type ProjectView } from "./api";
 import { DecisionCard, Findings, GuessCard, Lesson, QuizCard, Visual } from "./parts";
 import { DemoCard, MockInterview, StoryCard } from "./teach";
 import { THEMES, item, list, themeStyle } from "./theme";
@@ -54,6 +54,14 @@ const Details: React.FC<{
   );
 };
 
+const GOAL_CHIPS = [
+  ["Predict", "a category or a number"],
+  ["Forecast", "a number over time"],
+  ["Find groups", "such as customer types"],
+  ["Spot unusual rows", "fraud, faults, errors"],
+  ["Simplify", "many columns into a few"],
+];
+
 const Home: React.FC<{
   projects: ProjectSummary[];
   onOpen: (id: string) => void;
@@ -63,7 +71,12 @@ const Home: React.FC<{
 }> = ({ projects, onOpen, onSample, onUpload, onDelete }) => (
   <motion.div className="gd-home" variants={list} initial="hidden" animate="show">
     <motion.h1 variants={item}>Solve a real data science problem.<br /><span>Understand every step.</span></motion.h1>
-    <motion.p variants={item}>Nine guided stages. You make the decisions, PrismPath explains them, and you finish ready to talk about your project.</motion.p>
+    <motion.p variants={item}>Guided stages from question to report. You make the decisions, PrismPath explains them, and you finish ready to talk about your project.</motion.p>
+    <motion.ul className="gd-goals" variants={list}>
+      {GOAL_CHIPS.map(([label, text]) => (
+        <motion.li key={label} variants={item}><b>{label}</b> {text}</motion.li>
+      ))}
+    </motion.ul>
     <motion.div className="gd-journey" variants={list}>
       {KEYS.map((key) => {
         const t = THEMES[key];
@@ -113,14 +126,54 @@ const Flashcard: React.FC<{ question: string; answer: string }> = ({ question, a
   );
 };
 
-const DOWNLOADS = [
+const downloads = (goal: Goal) => [
   ["report.docx", "Project report (Word)"],
   ["interview_notes.docx", "Interview notes (Word)"],
+  ...({
+    forecast: [["results.csv", "Forecast (CSV)"]],
+    cluster: [["results.csv", "Rows with their group (CSV)"]],
+    anomaly: [["results.csv", "Rows with anomaly scores (CSV)"]],
+    reduce: [["results.csv", "Rows as components (CSV)"]],
+    predict: [],
+  } as Record<Goal, string[][]>)[goal],
   ["train.py", "train.py"],
-  ["pipeline_steps.py", "pipeline_steps.py"],
+  [goal === "forecast" ? "timeseries_steps.py" : "pipeline_steps.py", goal === "forecast" ? "timeseries_steps.py" : "pipeline_steps.py"],
   ["config.json", "config.json"],
   ["model.joblib", "model.joblib"],
 ];
+
+const REUSE: Record<Goal, { title: string; text: string; button: string; done: string }> = {
+  predict: {
+    title: "Use your model on new data",
+    text: "Upload a CSV with the same input columns. You do not need the column you predicted.",
+    button: "Score a CSV",
+    done: "predictions.csv holds your rows with the model's answers added.",
+  },
+  forecast: {
+    title: "Forecast from newer data",
+    text: "Upload a CSV with the same date and value columns, ending later than your original data. The same model is refitted on it and forecasts the next periods.",
+    button: "Forecast from a CSV",
+    done: "predictions.csv holds the forecast for the periods after the last date in your file.",
+  },
+  cluster: {
+    title: "Place new rows in your groups",
+    text: "Upload a CSV with the same input columns. Each row is given the number of the group it fits best.",
+    button: "Assign groups to a CSV",
+    done: "predictions.csv holds your rows with a group number added.",
+  },
+  anomaly: {
+    title: "Check new rows",
+    text: "Upload a CSV with the same input columns. Each row gets an anomaly score and a flag, judged against what was normal in your original data.",
+    button: "Check a CSV",
+    done: "predictions.csv holds your rows with an anomaly score and flag added.",
+  },
+  reduce: {
+    title: "Convert new rows",
+    text: "Upload a CSV with the same input columns. Each row is rewritten as the components you chose.",
+    button: "Convert a CSV",
+    done: "predictions.csv holds your rows with their component values added.",
+  },
+};
 
 const Finished: React.FC<{ view: ProjectView; onError: (e: unknown) => void }> = ({ view, onError }) => {
   const answers = Object.values(view.quiz).flat();
@@ -128,9 +181,9 @@ const Finished: React.FC<{ view: ProjectView; onError: (e: unknown) => void }> =
   const [scored, setScored] = React.useState<string | null>(null);
   const [mock, setMock] = React.useState(false);
   const predict = (file: File) => {
-    setScored("Scoring your rows…");
+    setScored("Working on your file…");
     guideApi.predict(view.id, file)
-      .then(() => setScored(`Done: predictions.csv holds your rows from ${file.name} with the model's answers added.`))
+      .then(() => setScored(`Done, from ${file.name}: ${REUSE[view.goal].done}`))
       .catch((e) => { setScored(null); onError(e); });
   };
   return (
@@ -140,7 +193,7 @@ const Finished: React.FC<{ view: ProjectView; onError: (e: unknown) => void }> =
         <h2>Project complete!</h2>
         <p>{answers.length ? `You answered ${answers.filter(Boolean).length} of ${answers.length} questions correctly.` : "Practise with the interview cards below."}</p>
         <div className="gd-downloads">
-          {DOWNLOADS.map(([name, label]) => (
+          {downloads(view.goal).map(([name, label]) => (
             <button type="button" key={name} className="gd-secondary" onClick={() => guideApi.download(view.id, name).catch(onError)}>
               <Download size={15} /> {label}
             </button>
@@ -148,11 +201,11 @@ const Finished: React.FC<{ view: ProjectView; onError: (e: unknown) => void }> =
         </div>
       </motion.section>
       <motion.section className="gd-card gd-trophy" variants={item}>
-        <h3>Use your model on new data</h3>
-        <p>Upload a CSV with the same input columns. You do not need the column you predicted.</p>
+        <h3>{REUSE[view.goal].title}</h3>
+        <p>{REUSE[view.goal].text}</p>
         <div className="gd-start">
           <label className="gd-primary">
-            <Upload size={18} /> Score a CSV
+            <Upload size={18} /> {REUSE[view.goal].button}
             <input type="file" accept=".csv" onChange={(e) => { const f = e.target.files?.[0]; if (f) predict(f); e.target.value = ""; }} />
           </label>
         </div>
@@ -229,7 +282,7 @@ export const GuidePage: React.FC = () => {
   const submit = () => {
     if (!view || !step) return;
     const body = Object.fromEntries(step.decisions.map((d) => [d.key, choices[d.key] ?? d.recommended]));
-    const slow = ["split", "prepare", "features", "model"].includes(step.key);
+    const slow = ["split", "prepare", "features", "model", "evaluate"].includes(step.key);
     run(slow ? "Training and comparing models. This can take a moment…" : "Working…", async () => {
       display(await guideApi.submit(view.id, step.key, body), step.key);
     });
@@ -337,7 +390,7 @@ export const GuidePage: React.FC = () => {
                       <theme.icon size={34} />
                     </motion.div>
                     <div>
-                      <small>Stage {KEYS.indexOf(shown) + 1} of {KEYS.length}</small>
+                      <small>Stage {view.stages.findIndex((s) => s.key === shown) + 1} of {view.stages.length}</small>
                       <h2>{step?.title ?? done?.title}</h2>
                       {step && <p>{step.goal}</p>}
                     </div>
